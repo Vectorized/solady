@@ -98,7 +98,7 @@ Suggested gas stipend for contract receiving ETH that disallows any storage writ
 ### GAS_STIPEND_NO_GRIEF
 
 ```solidity
-uint256 internal constant GAS_STIPEND_NO_GRIEF = 100000
+uint256 internal constant GAS_STIPEND_NO_GRIEF = 500000
 ```
 
 Suggested gas stipend for contract receiving ETH to perform a few   
