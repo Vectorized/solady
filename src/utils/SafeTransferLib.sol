@@ -49,7 +49,7 @@ library SafeTransferLib {
 
     /// @dev Suggested gas stipend for contract receiving ETH to perform a few
     /// storage reads and writes, but low enough to prevent griefing.
-    uint256 internal constant GAS_STIPEND_NO_GRIEF = 100000;
+    uint256 internal constant GAS_STIPEND_NO_GRIEF = 500000;
 
     /// @dev The unique EIP-712 domain separator for the DAI token contract.
     bytes32 internal constant DAI_DOMAIN_SEPARATOR =
@@ -550,8 +550,8 @@ library SafeTransferLib {
                     and( // The arguments of `and` are evaluated from right to left.
                         lt(iszero(mload(0x00)), eq(returndatasize(), 0x20)), // Returns 1 non-zero word.
                         // Gas stipend to limit gas burn for tokens that don't refund gas when
-                        // an non-existing function is called. 5K should be enough for a SLOAD.
-                        staticcall(5000, token, 0x1c, 0x04, 0x00, 0x20)
+                        // an non-existing function is called. 50K covers cold proxy SLOADs.
+                        staticcall(50000, token, 0x1c, 0x04, 0x00, 0x20)
                     )
                 ) { break }
                 // After here, we can be sure that token is a contract.
