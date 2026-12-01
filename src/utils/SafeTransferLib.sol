@@ -49,7 +49,7 @@ library SafeTransferLib {
 
     /// @dev Suggested gas stipend for contract receiving ETH to perform a few
     /// storage reads and writes, but low enough to prevent griefing.
-    uint256 internal constant GAS_STIPEND_NO_GRIEF = 100000;
+    uint256 internal constant GAS_STIPEND_NO_GRIEF = 500000;
 
     /// @dev The unique EIP-712 domain separator for the DAI token contract.
     bytes32 internal constant DAI_DOMAIN_SEPARATOR =
@@ -83,6 +83,7 @@ library SafeTransferLib {
     // - Forwards with an optional gas stipend
     //   (defaults to `GAS_STIPEND_NO_GRIEF`, which is sufficient for most cases).
     // - If the target reverts, or if the gas stipend is exhausted,
+    //   attempts to force send the ETH via the `ETH_MOVER`, and upon failure,
     //   creates a temporary contract to force send the ETH via `SELFDESTRUCT`.
     //   Future compatible with `SENDALL`: https://eips.ethereum.org/EIPS/eip-4758.
     // - Reverts if the current contract has insufficient balance.
@@ -124,9 +125,19 @@ library SafeTransferLib {
             }
             if iszero(call(gasStipend, to, amount, codesize(), 0x00, codesize(), 0x00)) {
                 mstore(0x00, to) // Store the address in scratch space.
-                mstore8(0x0b, 0x73) // Opcode `PUSH20`.
-                mstore8(0x20, 0xff) // Opcode `SELFDESTRUCT`.
-                if iszero(create(amount, 0x0b, 0x16)) { revert(codesize(), codesize()) } // For gas estimation.
+                for { let mover := ETH_MOVER } 1 {} {
+                    // Use the mover to force send the ETH, if it is deployed.
+                    if extcodesize(mover) {
+                        if call(gas(), mover, amount, 0x00, 0x20, codesize(), 0x00) { break }
+                    }
+                    // Otherwise, or if the mover fails, create a temporary contract.
+                    mstore8(0x0b, 0x73) // Opcode `PUSH20`.
+                    mstore8(0x20, 0xff) // Opcode `SELFDESTRUCT`.
+                    if iszero(create(amount, 0x0b, 0x16)) {
+                        revert(codesize(), codesize())
+                    } // For gas estimation.
+                    break
+                }
             }
         }
     }
@@ -137,11 +148,19 @@ library SafeTransferLib {
         assembly {
             if iszero(call(gasStipend, to, selfbalance(), codesize(), 0x00, codesize(), 0x00)) {
                 mstore(0x00, to) // Store the address in scratch space.
-                mstore8(0x0b, 0x73) // Opcode `PUSH20`.
-                mstore8(0x20, 0xff) // Opcode `SELFDESTRUCT`.
-                if iszero(create(selfbalance(), 0x0b, 0x16)) {
-                    revert(codesize(), codesize())
-                } // For gas estimation.
+                for { let mover := ETH_MOVER } 1 {} {
+                    // Use the mover to force send the ETH, if it is deployed.
+                    if extcodesize(mover) {
+                        if call(gas(), mover, selfbalance(), 0x00, 0x20, codesize(), 0x00) { break }
+                    }
+                    // Otherwise, or if the mover fails, create a temporary contract.
+                    mstore8(0x0b, 0x73) // Opcode `PUSH20`.
+                    mstore8(0x20, 0xff) // Opcode `SELFDESTRUCT`.
+                    if iszero(create(selfbalance(), 0x0b, 0x16)) {
+                        revert(codesize(), codesize())
+                    } // For gas estimation.
+                    break
+                }
             }
         }
     }
@@ -156,9 +175,19 @@ library SafeTransferLib {
             }
             if iszero(call(GAS_STIPEND_NO_GRIEF, to, amount, codesize(), 0x00, codesize(), 0x00)) {
                 mstore(0x00, to) // Store the address in scratch space.
-                mstore8(0x0b, 0x73) // Opcode `PUSH20`.
-                mstore8(0x20, 0xff) // Opcode `SELFDESTRUCT`.
-                if iszero(create(amount, 0x0b, 0x16)) { revert(codesize(), codesize()) } // For gas estimation.
+                for { let mover := ETH_MOVER } 1 {} {
+                    // Use the mover to force send the ETH, if it is deployed.
+                    if extcodesize(mover) {
+                        if call(gas(), mover, amount, 0x00, 0x20, codesize(), 0x00) { break }
+                    }
+                    // Otherwise, or if the mover fails, create a temporary contract.
+                    mstore8(0x0b, 0x73) // Opcode `PUSH20`.
+                    mstore8(0x20, 0xff) // Opcode `SELFDESTRUCT`.
+                    if iszero(create(amount, 0x0b, 0x16)) {
+                        revert(codesize(), codesize())
+                    } // For gas estimation.
+                    break
+                }
             }
         }
     }
@@ -167,13 +196,20 @@ library SafeTransferLib {
     function forceSafeTransferAllETH(address to) internal {
         /// @solidity memory-safe-assembly
         assembly {
-
             // forgefmt: disable-next-item
             if iszero(call(GAS_STIPEND_NO_GRIEF, to, selfbalance(), codesize(), 0x00, codesize(), 0x00)) {
                 mstore(0x00, to) // Store the address in scratch space.
-                mstore8(0x0b, 0x73) // Opcode `PUSH20`.
-                mstore8(0x20, 0xff) // Opcode `SELFDESTRUCT`.
-                if iszero(create(selfbalance(), 0x0b, 0x16)) { revert(codesize(), codesize()) } // For gas estimation.
+                for { let mover := ETH_MOVER } 1 {} {
+                    // Use the mover to force send the ETH, if it is deployed.
+                    if extcodesize(mover) {
+                        if call(gas(), mover, selfbalance(), 0x00, 0x20, codesize(), 0x00) { break }
+                    }
+                    // Otherwise, or if the mover fails, create a temporary contract.
+                    mstore8(0x0b, 0x73) // Opcode `PUSH20`.
+                    mstore8(0x20, 0xff) // Opcode `SELFDESTRUCT`.
+                    if iszero(create(selfbalance(), 0x0b, 0x16)) { revert(codesize(), codesize()) } // For gas estimation.
+                    break
+                }
             }
         }
     }
@@ -217,7 +253,7 @@ library SafeTransferLib {
                     // If `address(to).balance >= amount + balanceBefore`, skip vault workflow.
                     if iszero(lt(balance(to), add(amount, balanceBefore))) { break }
                     // Just in case `SELFDESTRUCT` is changed to not revert and do nothing.
-                    if lt(selfBalanceBefore, selfbalance()) { invalid() }
+                    if gt(selfBalanceBefore, selfbalance()) { invalid() }
                 }
                 let m := mload(0x40)
                 // If the mover is missing or bricked, deploy a minimal vault
@@ -550,8 +586,8 @@ library SafeTransferLib {
                     and( // The arguments of `and` are evaluated from right to left.
                         lt(iszero(mload(0x00)), eq(returndatasize(), 0x20)), // Returns 1 non-zero word.
                         // Gas stipend to limit gas burn for tokens that don't refund gas when
-                        // an non-existing function is called. 5K should be enough for a SLOAD.
-                        staticcall(5000, token, 0x1c, 0x04, 0x00, 0x20)
+                        // an non-existing function is called. 50K covers cold proxy SLOADs.
+                        staticcall(50000, token, 0x1c, 0x04, 0x00, 0x20)
                     )
                 ) { break }
                 // After here, we can be sure that token is a contract.

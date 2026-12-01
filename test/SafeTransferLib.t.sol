@@ -38,7 +38,33 @@ interface IPermit2 {
         returns (uint160 amount, uint48 expiration, uint48 nonce);
 }
 
+/// @dev Burns 200K gas upon receiving ETH, without touching storage.
+/// More than the old 100K `GAS_STIPEND_NO_GRIEF`, same cost on every fork.
+contract GasBurningETHRecipient {
+    event Received();
+
+    receive() external payable {
+        uint256 g = gasleft();
+        while (g - gasleft() < 200000) {}
+        emit Received();
+    }
+}
+
+/// @dev Burns 20K gas in `DOMAIN_SEPARATOR()`, like a token behind a beacon proxy.
+/// More than the old 5K probe stipend, same cost on every fork.
+contract MockERC20WithHeavyDomainSeparator is MockERC20 {
+    constructor() MockERC20("Heavy", "HEAVY", 18) {}
+
+    function DOMAIN_SEPARATOR() public view virtual override returns (bytes32 result) {
+        result = super.DOMAIN_SEPARATOR();
+        uint256 g = gasleft();
+        while (g - gasleft() < 20000) {}
+    }
+}
+
 contract SafeTransferLibTest is SoladyTest {
+    event Received();
+
     uint256 internal constant _SUCCESS = 1;
     uint256 internal constant _REVERTS_WITH_SELECTOR = 2;
     uint256 internal constant _REVERTS_WITH_ANY = 3;
@@ -325,6 +351,55 @@ contract SafeTransferLibTest is SoladyTest {
         testForceTransferETHToGriever(1 ether, 0);
         testForceTransferETHToGriever(1 ether, 1);
         testForceTransferETHToGriever(1 ether, 2);
+    }
+
+    function testForceTransferETHToGasHeavyRecipient() public {
+        address recipient = address(new GasBurningETHRecipient());
+        vm.deal(address(this), 1 ether);
+        // The stipend is enough, so `receive()` runs to the end and emits its event.
+        // If it runs out of gas, the `SELFDESTRUCT` fallback sends the ETH with no event.
+        vm.expectEmit(recipient);
+        emit Received();
+        this.forceSafeTransferETH(recipient, 1 ether);
+        assertEq(recipient.balance, 1 ether);
+    }
+
+    function testForceTransferETHToGrieverViaMover(uint256 amount, uint256 randomness) public {
+        _deployETHMover();
+        // The mover is used for the force send, instead of a temporary contract.
+        vm.expectCall(SafeTransferLib.ETH_MOVER, "", 1);
+        testForceTransferETHToGriever(amount, randomness);
+        assertEq(SafeTransferLib.ETH_MOVER.balance, 0);
+    }
+
+    function testForceTransferETHMoverEdgeCases() public {
+        address mover = SafeTransferLib.ETH_MOVER;
+        address recipient = address(new MockETHRecipient(false, true));
+        vm.deal(address(this), 10 ether);
+
+        // A mover that reverts. Falls back to the temporary contract.
+        vm.etch(mover, hex"60006000fd");
+        this.forceSafeTransferETH(recipient, 1 ether);
+        assertEq(recipient.balance, 1 ether);
+
+        vm.etch(mover, hex"3d35ff");
+        // `to` is the current contract, which cannot receive ETH. The balance stays the same.
+        this.forceSafeTransferETH(address(this), 1 ether);
+        assertEq(address(this).balance, 9 ether);
+    }
+
+    function testForceTransferAllETHViaMover() public {
+        _deployETHMover();
+        address mover = SafeTransferLib.ETH_MOVER;
+        address recipient = address(new MockETHRecipient(false, true));
+        vm.deal(address(this), 9 ether);
+        vm.deal(mover, 1 ether);
+        // The mover sends its entire balance, so the recipient gets any stray ETH in it too.
+        vm.expectCall(mover, "", 1);
+        this.forceSafeTransferAllETH(recipient);
+        assertEq(recipient.balance, 10 ether);
+        assertEq(address(this).balance, 0);
+        assertEq(mover.balance, 0);
     }
 
     function testTransferWithReturnsFalseReverts() public {
@@ -824,6 +899,10 @@ contract SafeTransferLibTest is SoladyTest {
         SafeTransferLib.forceSafeTransferETH(to, amount);
     }
 
+    function forceSafeTransferAllETH(address to) public {
+        SafeTransferLib.forceSafeTransferAllETH(to);
+    }
+
     function safeTransferETH(address to, uint256 amount) public {
         SafeTransferLib.safeTransferETH(to, amount);
     }
@@ -896,6 +975,23 @@ contract SafeTransferLibTest is SoladyTest {
         t.hash = keccak256(abi.encodePacked("\x19\x01", erc20.DOMAIN_SEPARATOR(), t.hash));
         (t.v, t.r, t.s) = vm.sign(t.privateKey, t.hash);
         this.permit2(t);
+    }
+
+    function testPermit2WithHeavyDomainSeparator() public {
+        MockERC20 heavy = new MockERC20WithHeavyDomainSeparator();
+        _TestTemps memory t;
+        t.token = address(heavy);
+        t.deadline = block.timestamp;
+        (t.signer, t.privateKey) = _randomSigner();
+        t.spender = _randomNonZeroAddress();
+        t.amount = _bound(_random(), 0, type(uint160).max);
+        t.hash =
+            keccak256(abi.encode(_PERMIT_TYPEHASH, t.signer, t.spender, t.amount, 0, t.deadline));
+        t.hash = keccak256(abi.encodePacked("\x19\x01", heavy.DOMAIN_SEPARATOR(), t.hash));
+        (t.v, t.r, t.s) = vm.sign(t.privateKey, t.hash);
+        this.permit2(t);
+        // The probe succeeds, so the native permit is used.
+        assertEq(heavy.allowance(t.signer, t.spender), t.amount);
     }
 
     function testPermit2OnDAI() public {
