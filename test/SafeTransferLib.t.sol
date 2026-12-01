@@ -364,6 +364,44 @@ contract SafeTransferLibTest is SoladyTest {
         assertEq(recipient.balance, 1 ether);
     }
 
+    function testForceTransferETHToGrieverViaMover(uint256 amount, uint256 randomness) public {
+        _deployETHMover();
+        // The mover is used for the force send, instead of a temporary contract.
+        vm.expectCall(SafeTransferLib.ETH_MOVER, "", 1);
+        testForceTransferETHToGriever(amount, randomness);
+        assertEq(SafeTransferLib.ETH_MOVER.balance, 0);
+    }
+
+    function testForceTransferETHMoverEdgeCases() public {
+        address mover = SafeTransferLib.ETH_MOVER;
+        address recipient = address(new MockETHRecipient(false, true));
+        vm.deal(address(this), 10 ether);
+
+        // A mover that reverts. Falls back to the temporary contract.
+        vm.etch(mover, hex"60006000fd");
+        this.forceSafeTransferETH(recipient, 1 ether);
+        assertEq(recipient.balance, 1 ether);
+
+        vm.etch(mover, hex"3d35ff");
+        // `to` is the current contract, which cannot receive ETH. The balance stays the same.
+        this.forceSafeTransferETH(address(this), 1 ether);
+        assertEq(address(this).balance, 9 ether);
+    }
+
+    function testForceTransferAllETHViaMover() public {
+        _deployETHMover();
+        address mover = SafeTransferLib.ETH_MOVER;
+        address recipient = address(new MockETHRecipient(false, true));
+        vm.deal(address(this), 9 ether);
+        vm.deal(mover, 1 ether);
+        // The mover sends its entire balance, so the recipient gets any stray ETH in it too.
+        vm.expectCall(mover, "", 1);
+        this.forceSafeTransferAllETH(recipient);
+        assertEq(recipient.balance, 10 ether);
+        assertEq(address(this).balance, 0);
+        assertEq(mover.balance, 0);
+    }
+
     function testTransferWithReturnsFalseReverts() public {
         verifySafeTransfer(address(returnsFalse), address(0xBEEF), 1e18, _REVERTS_WITH_SELECTOR);
     }
@@ -859,6 +897,10 @@ contract SafeTransferLibTest is SoladyTest {
 
     function forceSafeTransferETH(address to, uint256 amount) public {
         SafeTransferLib.forceSafeTransferETH(to, amount);
+    }
+
+    function forceSafeTransferAllETH(address to) public {
+        SafeTransferLib.forceSafeTransferAllETH(to);
     }
 
     function safeTransferETH(address to, uint256 amount) public {

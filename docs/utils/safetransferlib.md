@@ -154,7 +154,8 @@ The force variants:
 - Forwards with an optional gas stipend   
   (defaults to `GAS_STIPEND_NO_GRIEF`, which is sufficient for most cases).   
 - If the target reverts, or if the gas stipend is exhausted,   
-  creates a temporary contract to force send the ETH via `SELFDESTRUCT`.   
+  force sends the ETH via `SELFDESTRUCT`, using the `ETH_MOVER` if it is deployed,   
+  and a temporary contract otherwise.   
   Future compatible with `SENDALL`: https://eips.ethereum.org/EIPS/eip-4758.   
 - Reverts if the current contract has insufficient balance.   
 The try variants:   
