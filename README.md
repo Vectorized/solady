@@ -27,6 +27,23 @@ npm install solady
 
 https://vectorized.github.io/solady
 
+## AI Agents
+
+- [llms.txt](https://vectorized.github.io/solady/llms.txt): docs index, common traps, and which function to use.
+- [SKILL.md](https://vectorized.github.io/solady/skills/solady/SKILL.md): rules for coding agents.
+
+Agents will not find these on their own. To install the skill (Foundry):
+
+```sh
+mkdir -p .claude/skills && cp -r lib/solady/docs/skills/solady .claude/skills/
+```
+
+Or add this line to your `AGENTS.md` / `CLAUDE.md`:
+
+```md
+When using Solady, read lib/solady/docs/llms.txt before writing code.
+```
+
 ## Contracts
 
 The Solidity smart contracts are located in the `src` directory.

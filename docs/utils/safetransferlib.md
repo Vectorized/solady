@@ -116,7 +116,8 @@ The unique EIP-712 domain separator for the DAI token contract.
 ### WETH9
 
 ```solidity
-address internal constant WETH9 = 0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2
+address internal constant WETH9 =
+    0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2
 ```
 
 The address for the WETH9 contract on Ethereum mainnet.
@@ -352,16 +353,13 @@ function checkBalanceOf(address token, address account)
 ```
 
 Performs a `token.balanceOf(account)` check.   
-`implemented` denotes whether the `token` does not implement `balanceOf`.   
+`implemented` denotes whether the `token` implements `balanceOf`.   
 `amount` is zero if the `token` does not implement `balanceOf`.
 
 ### totalSupply(address)
 
 ```solidity
-function totalSupply(address token)
-    internal
-    view
-    returns (uint256 result)
+function totalSupply(address token) internal view returns (uint256 result)
 ```
 
 Returns the total supply of the `token`.   

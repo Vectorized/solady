@@ -1,0 +1,244 @@
+# Solady
+
+> Solady is a library of gas-optimized Solidity contracts and libraries: tokens (ERC20, ERC721, ERC1155, ERC4626, ERC6909), auth (Ownable, OwnableRoles), smart accounts (ERC4337, ERC6551, ERC7821, ERC1271), proxies and clones, signatures, fixed-point math, data structures and string/bytes utilities. Most of it is written in inline assembly and trades some guard rails for gas, so read the notes below before using it.
+
+### How to use these docs
+
+- The library links below point to plain Markdown API pages generated from the source NatSpec. The source in `src/` is the final word.
+- [skills/solady/SKILL.md](https://vectorized.github.io/solady/skills/solady/SKILL.md) is a short rule list for coding agents. Copy it to `.claude/skills/solady/SKILL.md`, or paste it into your `AGENTS.md`.
+- Install with Foundry: `forge install vectorized/solady`. Foundry's auto-remapping gives `solady/=lib/solady/src/`, so imports look like `import {SafeTransferLib} from "solady/utils/SafeTransferLib.sol";`.
+- Install with npm: `npm install solady`. Without a remapping, imports look like `import {SafeTransferLib} from "solady/src/utils/SafeTransferLib.sol";`.
+- If the project compiles with Solidity 0.8.13 or later, prefer the `src/utils/g/` version of a library when one exists. These files declare `using ... for ... global` on their structs, so you don't write a `using` line in every contract, and the struct types are top-level (`AddressSet` instead of `EnumerableSetLib.AddressSet`). Below 0.8.13, use the normal files. Pick one version per library across the project, because the struct types from the two versions are different types and won't mix.
+
+  `g/` versions exist for: BlockHashLib, DynamicArrayLib, DynamicBufferLib, EnumerableMapLib, EnumerableSetLib, JSONParserLib, LibBitmap, LibBytes, LibMap, LibPRNG, LibRLP, LibStorage, LibString, LibTransient, MinHeapLib, RedBlackTreeLib, WebAuthn.
+
+  ```solidity
+  // Normal file: needs a using line in each contract.
+  import {EnumerableSetLib} from "solady/utils/EnumerableSetLib.sol";
+  contract A {
+      using EnumerableSetLib for EnumerableSetLib.AddressSet;
+      EnumerableSetLib.AddressSet internal holders;
+  }
+
+  // g/ file (0.8.13+): methods work everywhere with no using line.
+  import {AddressSet} from "solady/utils/g/EnumerableSetLib.sol";
+  contract B {
+      AddressSet internal holders;
+      function add(address a) external { holders.add(a); }
+  }
+  ```
+- `src/utils/clz/` holds versions that use the `CLZ` opcode (Osaka). Only use them on chains and compiler versions that support it.
+- `src/utils/legacy/` and `src/*/ext/` hold legacy code and chain- or protocol-specific variants (for example `ext/zksync`). Use the main files unless you target that chain or protocol.
+- Most contracts work in both regular and upgradeable (proxy) contracts. In a proxy, call the internal init functions (such as `_initializeOwner`) from your initializer instead of the constructor.
+
+### Traps that models get wrong
+
+- `Ownable` and `OwnableRoles` do NOT set the owner to `msg.sender`. You must call `_initializeOwner(owner)` in the constructor or initializer, or the contract has no owner. `_initializeOwner` has no access check, and its repeat-call guard is off unless you override `_guardInitializeOwner()` to return `true`. Call it only from a constructor or an `initializer` function.
+- Upgradeable contracts: initialize the proxy in the same transaction that deploys it (for example `ERC1967Factory.deployAndCall`), and lock the implementation so nobody can initialize it directly, usually by calling `_disableInitializers()` in its constructor.
+- `ERC20` and `ERC6909` do not revert on minting or transferring to the zero address, zero-amount transfers, or self-approvals. To reduce supply, call `_burn`. A transfer to `address(0)` just credits the zero address. `ERC721` does revert on mints and transfers to the zero address, but allows self-approvals.
+- `ERC20` gives the Permit2 contract an infinite allowance by default, and `approve`/`permit` to Permit2 with any amount other than `type(uint256).max` reverts. Override `_givePermit2InfiniteAllowance()` to return `false` if you don't want that.
+- `ERC20` is abstract: you must implement `name()` and `symbol()`. For cheaper `permit`, override `_constantNameHash()` to return a precomputed constant of `keccak256(bytes(name()))` when the name never changes.
+- `ERC721` requires `name()`, `symbol()` and `tokenURI(uint256)`. `ERC1155` requires `uri(uint256)`. `ERC6909` requires `name(uint256)`, `symbol(uint256)` and `tokenURI(uint256)`. `ERC4626` requires `asset()`, `name()` and `symbol()`.
+- `ERC1155` only calls `_beforeTokenTransfer` / `_afterTokenTransfer` if you also override `_useBeforeTokenTransfer()` / `_useAfterTokenTransfer()` to return `true`. Overriding the hook alone does nothing.
+- `ERC4626` uses virtual shares by default (`_useVirtualShares()` returns `true`) to make the inflation attack hard. `_decimalsOffset()` defaults to 0 and `_underlyingDecimals()` defaults to 18, so override `_underlyingDecimals()` when the asset doesn't use 18 decimals. The default `totalAssets()` is just the vault's balance of the asset, and deposits mint shares for the requested amount, so fee-on-transfer assets and assets invested elsewhere need your own accounting.
+- `EIP712` requires `_domainNameAndVersion()`. If the name or version can change after deployment, also override `_domainNameAndVersionMayChange()` to return `true`.
+- `UUPSUpgradeable` requires `_authorizeUpgrade(address)`. Put your access check there (for example the `onlyOwner` modifier). It only works with ERC1967 proxies, not legacy OpenZeppelin proxies.
+- `ERC1271` requires `_erc1271Signer()` and, through `EIP712`, `_domainNameAndVersion()`.
+- `Lifebuoy` gives the deployer rescue rights (on direct deployments, not through a proxy), and the default deployer is `tx.origin`. If you deploy through an untrusted `tx.origin` (a bundler or relayer), override `_lifebuoyDefaultDeployer()`. Don't inherit it in contracts that hold user funds unless you lock it.
+- `Multicallable` is not safe with ERC2771 forwarders (or anything that appends data to calldata) out of the box.
+- When overriding a token function, check that the function you override is actually called by the code path you want to change. Much of the code is manually inlined, so overriding `_transfer` may not change `transferFrom`.
+- `ECDSA.recover` reverts on an invalid signature. `ECDSA.tryRecover` returns `address(0)` instead. Neither checks for signature malleability, so never use a signature as a unique ID. Use a nonce plus an EIP-712 digest, or `ECDSA.canonicalHash` if you need a unique hash of a signature.
+- `LibString` operations assume 7-bit ASCII unless the function says otherwise. Multi-byte UTF-8 input can give wrong results.
+- `ReentrancyGuardTransient` only uses transient storage on Ethereum mainnet (chain ID 1) by default, and falls back to normal storage elsewhere. Override `_useTransientReentrancyGuardOnlyOnMainnet()` to return `false` to use transient storage on other chains. The `*Compat` functions in `LibTransient` behave the same way, so clear them yourself off mainnet. Either way, the compiler target must support `TSTORE`/`TLOAD` (Cancun).
+- Clones made by the `*_PUSH0` functions in `LibClone` need the `PUSH0` opcode (Shanghai) on the target chain.
+
+### Which function to use
+
+#### Sending ETH and tokens (SafeTransferLib)
+
+- Paying a known address that should be able to receive ETH, and reverting if it can't: `SafeTransferLib.safeTransferETH(to, amount)`. It forwards all gas, so guard against reentrancy.
+- Paying an address you don't control, where a reverting receiver must not block your function (refunds, auctions, payouts in a loop): `SafeTransferLib.forceSafeTransferETH(to, amount)`. It first calls `to` with the `GAS_STIPEND_NO_GRIEF` gas stipend, which is enough to reenter, and if that call fails it pushes the ETH to `to` without running its code. So the receiver's `receive` or `fallback` may never run: make sure your contract doesn't depend on state updates that `to` makes there.
+- Trying a send and handling failure yourself: `trySafeTransferETH(to, amount, gasStipend)`, which returns a bool.
+- Moving ETH without ever calling the recipient's code: `safeMoveETH(to, amount)`. It may put the ETH in a vault that only `to` can withdraw from, and returns the vault address, so don't use it when the recipient must have the ETH immediately.
+- ERC20 tokens, including ones that return no bool (USDT): `safeTransfer(token, to, amount)` and `safeTransferFrom(token, from, to, amount)`. These revert if the call fails or returns false.
+- Approving tokens like USDT that revert when changing a non-zero allowance: `safeApproveWithRetry(token, spender, amount)`. Use `safeApprove` for normal tokens.
+- Pulling tokens with a normal approval, falling back to Permit2 if that fails: `safeTransferFrom2(token, from, to, amount)`. Pulling only through Permit2: `permit2TransferFrom` (amount must fit in `uint160`).
+- Granting an allowance from a signature, trying the token's own `permit` first and falling back to Permit2 if that fails: `permit2`. It doesn't transfer anything.
+
+#### Signatures
+
+- EOA signatures only: `ECDSA.recover(hash, signature)` and compare with the expected signer. For `personal_sign` messages, hash with `ECDSA.toEthSignedMessageHash` first. Use `recoverCalldata` when the signature is in calldata.
+- Accepting both EOAs and smart contract wallets (ERC1271): `SignatureCheckerLib.isValidSignatureNow(signer, hash, signature)`, or `isValidSignatureNowCalldata` when the signature is in calldata. For counterfactual (not yet deployed) wallets, use `isValidERC6492SignatureNow`, which is not a `view` function. Contract signatures can be revoked, so a signature that was valid may stop being valid.
+- Building typed-data digests: inherit `EIP712` and call `_hashTypedData(structHash)`.
+- Passkeys and P-256: `WebAuthn.verify` for WebAuthn assertions (it doesn't check the origin or RP ID for you), `P256.verifySignature` for raw P-256 signatures (it rejects high `s`).
+- Merkle allowlists: `MerkleProofLib.verify(proof, root, leaf)`, or `verifyCalldata` when the proof is in calldata. Use `verifyMultiProof(proof, root, leaves, flags)` for several leaves at once. Pairs are hashed sorted with keccak256, so build trees the same way. `MerkleTreeLib` builds trees on-chain or in tests, but doesn't hash or sort your leaves for you.
+
+#### Math
+
+- Fixed-point with 18 decimals (WAD): `FixedPointMathLib.mulWad(x, y)` / `divWad(x, y)`, and the `Up` versions to round up.
+- `x * y / d` where `x * y` fits in 256 bits: `mulDiv(x, y, d)` / `mulDivUp`.
+- `x * y / d` where `x * y` can overflow 256 bits but the result fits: `fullMulDiv(x, y, d)` / `fullMulDivUp`. This is the one to use for price and share math.
+- Exponentials and logs in WAD: `expWad`, `lnWad`, `powWad` (`lnWad` and `powWad` need `x > 0`). Integer roots: `sqrt`, `cbrt`.
+- Vault share math: use `ERC4626`'s `previewDeposit`/`previewRedeem` (round down) and `previewMint`/`previewWithdraw` (round up) instead of redoing the math.
+- Safe integer narrowing: `SafeCastLib.toUint128(x)` and friends revert on overflow.
+- Bit tricks (`popCount`, `clz`, `fls`, `ffs`): `LibBit`. For `log2`, use `FixedPointMathLib.log2`.
+
+#### Access control
+
+- One owner: `Ownable` (with `onlyOwner`, `transferOwnership`, and a 2-step handover via `requestOwnershipHandover` / `completeOwnershipHandover`).
+- Owner plus up to 256 roles stored as one bitmask per user: `OwnableRoles` (`onlyRoles`, `onlyOwnerOrRoles`, `grantRoles`, `hasAnyRole`). `onlyRoles(mask)` passes if the caller has any one of the bits in `mask`.
+- When you need to list the holders of a role on-chain: `EnumerableRoles` (`roleHolders`, `roleHolderCount`, `roleHolderAt`). It can't list which roles a user has. Roles that expire: `TimedRoles`. Both use numeric role IDs and expect an `owner()` or an override for who can set roles.
+
+#### Deploying contracts, proxies and clones
+
+- Cheap copies of an implementation: `LibClone.clone(impl)` or `cloneDeterministic(impl, salt)`. For immutable arguments use `clone(impl, args)` or `cloneDeterministic(impl, args, salt)`, and read them back with `LibClone.argsOnClone(address(this))`. The args live in the clone's code, not in calldata.
+- Upgradeable proxy (UUPS): `LibClone.deployERC1967(impl)` with an implementation that inherits `UUPSUpgradeable`. `deployERC1967I` deploys a proxy that returns its implementation address when called with exactly one byte of calldata.
+- Upgradeable proxies with an admin managed outside the implementation: `ERC1967Factory`.
+- Many proxies that upgrade together: `UpgradeableBeacon` plus `LibClone.deployERC1967BeaconProxy(beacon)`.
+- Address that depends only on the deployer and salt, not the bytecode: `CREATE3.deployDeterministic(initCode, salt)` and `predictDeterministicAddress(salt)`.
+- Predicting CREATE addresses from a nonce: `LibRLP.computeAddress(deployer, nonce)`.
+- Storing large immutable data cheaply as contract code: `SSTORE2.write(data)` and `read(pointer)`. On chains with the usual 24,576-byte code size limit, one pointer holds at most 24,575 bytes.
+- Initializers for upgradeable contracts: `Initializable` (`initializer`, `reinitializer(version)`, `onlyInitializing`).
+
+#### Storage and data structures
+
+- Sets of addresses, bytes32 or uint256 in storage: `EnumerableSetLib`. Maps with enumeration: `EnumerableMapLib`.
+- Packed booleans: `LibBitmap`. Packed small integers (uint8, uint16, uint32 and so on): `LibMap`.
+- Sorted set in storage with nearest-value lookup (`nearest`, `nearestBefore`, `nearestAfter`) and ordered traversal: `RedBlackTreeLib`. It has no rank lookup, and `values()` reads the whole tree, which can run out of gas. Priority queue: `MinHeapLib`.
+- Transient storage values and stacks: `LibTransient`. Plain storage helpers: `LibStorage`.
+- Growable memory arrays: `DynamicArrayLib`. Growable bytes buffer (for building strings or calldata): `DynamicBufferLib`.
+
+#### Strings, bytes and encoding
+
+- Number to string, hex, checksummed address: `LibString.toString`, `toHexString`, `toHexStringChecksummed`.
+- String search and edit: `LibString.indexOf`, `replace`, `split`, `slice`, `eq`, `lower`, `upper`.
+- JSON in on-chain metadata: `LibString.escapeJSON(s)` escapes the contents, and `escapeJSON(s, true)` also adds the surrounding quotes. HTML: `escapeHTML`. Base64 for data URIs: `Base64.encode`.
+- Bytes helpers: `LibBytes`. Hashing without memory allocation: `EfficientHashLib.hash(...)`.
+- Parsing JSON on-chain: `JSONParserLib`. Compression: `LibZip`. RLP: `LibRLP`. Base58: `Base58`.
+- Sorting and set ops on memory arrays: `LibSort.sort`, `uniquifySorted`, `searchSorted`, `union`, `intersection`. `union` and `intersection` need both inputs sorted ascending with no duplicates.
+
+#### Other
+
+- Reentrancy guard: `ReentrancyGuardTransient` (transient storage on mainnet by default, see the traps above) or `ReentrancyGuard`. Both give `nonReentrant` and `nonReadReentrant`.
+- Batching calls to your own contract: inherit `Multicallable` (`multicall(bytes[])`). It delegatecalls itself and rejects `msg.value` by default.
+- Batch executor for smart accounts: `ERC7821`. By default it only allows the account to call itself with empty `opData`, so override the authorization for signed batches or an EntryPoint.
+- Reading `name`/`symbol`/`decimals` from tokens that may be non-standard: `MetadataReaderLib`. `readDecimals` returns 0 when the read fails, which looks the same as a token with 0 decimals.
+- Minting NFTs: `_safeMint` checks that contract recipients can receive ERC721. `_mint` doesn't.
+- Calendar math: `DateTimeLib`. Pseudorandom numbers (not secure randomness): `LibPRNG`.
+- Recovering tokens or ETH stuck in a contract: inherit `Lifebuoy`.
+- Comparing semantic versions: `SemVerLib`. Block hashes beyond 256 blocks: `BlockHashLib`, which needs EIP-2935 history and only reaches back 8,191 blocks.
+
+### Coming from OpenZeppelin
+
+Most models write OpenZeppelin-style code by default. When you switch to Solady, change the calls like this and watch the differences.
+
+- `Ownable(initialOwner)` constructor: inherit Solady `Ownable` and call `_initializeOwner(initialOwner)` yourself. The revert error is `Unauthorized()`, not `OwnableUnauthorizedAccount`.
+- `AccessControl` with `bytes32` roles: `OwnableRoles` with `uint256` bitmask roles (`_ROLE_A = 1 << 0`, `_ROLE_B = 1 << 1`), or `EnumerableRoles` with numeric role IDs. There is no role-admin hierarchy, so the owner manages roles.
+- `ERC20("Name", "SYM")` constructor: override `name()` and `symbol()` instead. `ERC20Permit` is built in. OZ v5 `_update` hook: use `_beforeTokenTransfer` / `_afterTokenTransfer`. Unlike OZ, transfers to `address(0)` don't revert.
+- `ERC721` / `ERC1155` hooks: same as above. `ERC1155` hooks also need `_useBeforeTokenTransfer()` / `_useAfterTokenTransfer()` to return `true`. Solady has no `ERC721Enumerable`, `Pausable`, `ERC20Burnable` or `ERC20Capped`, so write those few lines yourself.
+- `SafeERC20.safeTransfer(IERC20 token, ...)`: `SafeTransferLib.safeTransfer(address token, ...)`. It takes `address`, not `IERC20`. `forceApprove`: `safeApproveWithRetry`.
+- `Address.sendValue(to, amount)`: `SafeTransferLib.safeTransferETH(to, amount)`, or `forceSafeTransferETH` if the recipient must not be able to block you.
+- `Math.mulDiv(x, y, d)`: `FixedPointMathLib.fullMulDiv(x, y, d)`. Solady's `mulDiv` is NOT the same. It reverts if `x * y` overflows 256 bits, while OZ's `mulDiv` is full precision. `Math.Rounding.Ceil`: the `Up` variant (`fullMulDivUp`).
+- `SafeCast.toUint128(x)`: `SafeCastLib.toUint128(x)` (same names).
+- `ECDSA.recover`: `ECDSA.recover` (both revert). OZ `tryRecover` returns `(address, RecoverError, bytes32)`, and Solady `tryRecover` returns just the address, which is `address(0)` on failure. `MessageHashUtils.toEthSignedMessageHash`: `ECDSA.toEthSignedMessageHash`.
+- `SignatureChecker.isValidSignatureNow(address signer, hash, signature)`: `SignatureCheckerLib.isValidSignatureNow` (same arguments). Solady has no version of OZ's ERC-7913 overload that takes a `bytes` signer.
+- `EIP712("Name", "1")` constructor: override `_domainNameAndVersion()`. `_hashTypedDataV4(structHash)`: `_hashTypedData(structHash)`.
+- `MerkleProof.verify(proof, root, leaf)`: `MerkleProofLib.verify(proof, root, leaf)` (same order). `verifyCalldata` also exists.
+- `Strings.toString` / `toHexString` / `toChecksumHexString`: `LibString.toString` / `toHexString` / `toHexStringChecksummed`. `Base64.encode`: `Base64.encode`.
+- `Clones.clone` / `cloneDeterministic` / `predictDeterministicAddress(impl, salt, deployer)`: `LibClone` functions with the same names and argument order, except the overloads that send ETH: OZ puts `value` last (`clone(impl, value)`), and Solady puts it first (`clone(value, impl)`).
+- `ERC1967Proxy`: `LibClone.deployERC1967(impl)` and then call the initializer, or `ERC1967Factory.deployAndCall` to do both in one call. `UUPSUpgradeable` and `Initializable` work like OZ's (`_authorizeUpgrade`, `initializer`, `reinitializer`, `_disableInitializers`). One difference: Solady's `onlyProxy` only checks that the code isn't running at the implementation's own address, while OZ also checks the proxy's ERC-1967 slot points to this implementation.
+- `EnumerableSet` / `EnumerableMap`: `EnumerableSetLib` / `EnumerableMapLib`. `BitMaps`: `LibBitmap`. `Multicall`: `Multicallable`. `ReentrancyGuard`: `ReentrancyGuard` or `ReentrancyGuardTransient`.
+- Storage layout: most Solady contracts keep their state in fixed custom slots, not in the order you declare variables. Never swap an OZ contract for its Solady version in an already-deployed upgradeable proxy. The old data won't be where Solady reads it.
+- Tests: Solady reverts with its own short custom errors (`Unauthorized()`, `InsufficientBalance()`, `TransferFromFailed()` and so on). Update any `vm.expectRevert` that expects OZ error names. `Initializable`'s `InvalidInitialization()` and `NotInitializing()` match OZ's and don't need changing.
+
+## Accounts
+
+- [ERC4337](https://vectorized.github.io/solady/accounts/erc4337.md): simple ERC4337 smart account
+- [ERC4337Factory](https://vectorized.github.io/solady/accounts/erc4337factory.md): factory for ERC4337 accounts
+- [ERC6551](https://vectorized.github.io/solady/accounts/erc6551.md): token-bound account
+- [ERC6551Proxy](https://vectorized.github.io/solady/accounts/erc6551proxy.md): relay proxy for upgradeable ERC6551 accounts
+- [ERC7821](https://vectorized.github.io/solady/accounts/erc7821.md): minimal batch executor mixin
+- [ERC1271](https://vectorized.github.io/solady/accounts/erc1271.md): ERC1271 mixin with nested EIP-712
+- [EIP7702Proxy](https://vectorized.github.io/solady/accounts/eip7702proxy.md): relay proxy for EIP-7702 delegations
+- [LibEIP7702](https://vectorized.github.io/solady/accounts/libeip7702.md): EIP-7702 helpers
+- [LibERC6551](https://vectorized.github.io/solady/accounts/liberc6551.md): interacting with ERC6551 accounts
+- [LibERC7579](https://vectorized.github.io/solady/accounts/liberc7579.md): ERC7579 mode and execution data
+- [Receiver](https://vectorized.github.io/solady/accounts/receiver.md): receive ETH and safe-transferred ERC721/ERC1155
+- [Timelock](https://vectorized.github.io/solady/accounts/timelock.md): simple timelock
+
+## Auth
+
+- [Ownable](https://vectorized.github.io/solady/auth/ownable.md): single owner with 2-step handover
+- [OwnableRoles](https://vectorized.github.io/solady/auth/ownableroles.md): owner plus bitmask roles
+- [EnumerableRoles](https://vectorized.github.io/solady/auth/enumerableroles.md): enumerable roles
+- [TimedRoles](https://vectorized.github.io/solady/auth/timedroles.md): roles with time windows
+
+## Tokens
+
+- [ERC20](https://vectorized.github.io/solady/tokens/erc20.md): ERC20 with EIP-2612 permit
+- [ERC20Votes](https://vectorized.github.io/solady/tokens/erc20votes.md): ERC20 with ERC5805 votes
+- [ERC721](https://vectorized.github.io/solady/tokens/erc721.md): ERC721 with storage hitchhiking
+- [ERC1155](https://vectorized.github.io/solady/tokens/erc1155.md): ERC1155
+- [ERC6909](https://vectorized.github.io/solady/tokens/erc6909.md): minimal multi-token
+- [ERC4626](https://vectorized.github.io/solady/tokens/erc4626.md): tokenized vault
+- [ERC2981](https://vectorized.github.io/solady/tokens/erc2981.md): NFT royalties
+- [WETH](https://vectorized.github.io/solady/tokens/weth.md): wrapped ETH
+
+## Utils
+
+- [SafeTransferLib](https://vectorized.github.io/solady/utils/safetransferlib.md): safe ETH and ERC20 transfers
+- [FixedPointMathLib](https://vectorized.github.io/solady/utils/fixedpointmathlib.md): fixed-point and integer math
+- [SafeCastLib](https://vectorized.github.io/solady/utils/safecastlib.md): integer casts that revert on overflow
+- [ECDSA](https://vectorized.github.io/solady/utils/ecdsa.md): ECDSA recovery
+- [SignatureCheckerLib](https://vectorized.github.io/solady/utils/signaturecheckerlib.md): ECDSA, ERC1271 and ERC6492 checks
+- [EIP712](https://vectorized.github.io/solady/utils/eip712.md): typed data hashing
+- [P256](https://vectorized.github.io/solady/utils/p256.md): P-256 verification
+- [WebAuthn](https://vectorized.github.io/solady/utils/webauthn.md): WebAuthn verification
+- [MerkleProofLib](https://vectorized.github.io/solady/utils/merkleprooflib.md): Merkle proof verification
+- [MerkleTreeLib](https://vectorized.github.io/solady/utils/merkletreelib.md): Merkle tree generation
+- [LibClone](https://vectorized.github.io/solady/utils/libclone.md): minimal proxies, ERC1967 and beacon proxies
+- [CREATE3](https://vectorized.github.io/solady/utils/create3.md): deterministic deployment independent of init code
+- [ERC1967Factory](https://vectorized.github.io/solady/utils/erc1967factory.md): factory for admin-managed ERC1967 proxies
+- [ERC1967FactoryConstants](https://vectorized.github.io/solady/utils/erc1967factoryconstants.md): address and bytecode of the canonical ERC1967Factory
+- [UUPSUpgradeable](https://vectorized.github.io/solady/utils/uupsupgradeable.md): UUPS proxy mixin
+- [UpgradeableBeacon](https://vectorized.github.io/solady/utils/upgradeablebeacon.md): beacon for ERC1967 beacon proxies
+- [Initializable](https://vectorized.github.io/solady/utils/initializable.md): initializer modifiers
+- [ReentrancyGuard](https://vectorized.github.io/solady/utils/reentrancyguard.md): storage-based reentrancy guard
+- [ReentrancyGuardTransient](https://vectorized.github.io/solady/utils/reentrancyguardtransient.md): transient-storage reentrancy guard
+- [CallContextChecker](https://vectorized.github.io/solady/utils/callcontextchecker.md): checks for delegatecall and call context
+- [Multicallable](https://vectorized.github.io/solady/utils/multicallable.md): multicall on self
+- [Lifebuoy](https://vectorized.github.io/solady/utils/lifebuoy.md): rescue stuck ETH and tokens
+- [LibString](https://vectorized.github.io/solady/utils/libstring.md): string conversion and manipulation
+- [LibBytes](https://vectorized.github.io/solady/utils/libbytes.md): bytes manipulation
+- [Base64](https://vectorized.github.io/solady/utils/base64.md): Base64 encode and decode
+- [Base58](https://vectorized.github.io/solady/utils/base58.md): Base58 encode and decode
+- [JSONParserLib](https://vectorized.github.io/solady/utils/jsonparserlib.md): JSON parsing
+- [LibZip](https://vectorized.github.io/solady/utils/libzip.md): compression
+- [LibRLP](https://vectorized.github.io/solady/utils/librlp.md): RLP encoding and CREATE addresses
+- [EfficientHashLib](https://vectorized.github.io/solady/utils/efficienthashlib.md): cheaper keccak256
+- [LibBit](https://vectorized.github.io/solady/utils/libbit.md): bit twiddling
+- [LibBitmap](https://vectorized.github.io/solady/utils/libbitmap.md): packed booleans in storage
+- [LibMap](https://vectorized.github.io/solady/utils/libmap.md): packed unsigned integers in storage
+- [EnumerableSetLib](https://vectorized.github.io/solady/utils/enumerablesetlib.md): enumerable sets
+- [EnumerableMapLib](https://vectorized.github.io/solady/utils/enumerablemaplib.md): enumerable maps
+- [RedBlackTreeLib](https://vectorized.github.io/solady/utils/redblacktreelib.md): red-black tree in storage
+- [MinHeapLib](https://vectorized.github.io/solady/utils/minheaplib.md): min-heap in storage or memory
+- [DynamicArrayLib](https://vectorized.github.io/solady/utils/dynamicarraylib.md): growable memory arrays
+- [DynamicBufferLib](https://vectorized.github.io/solady/utils/dynamicbufferlib.md): growable byte buffers
+- [LibSort](https://vectorized.github.io/solady/utils/libsort.md): sorting and set operations on memory arrays
+- [LibTransient](https://vectorized.github.io/solady/utils/libtransient.md): transient storage helpers
+- [LibStorage](https://vectorized.github.io/solady/utils/libstorage.md): basic storage helpers
+- [LibCall](https://vectorized.github.io/solady/utils/libcall.md): low-level call helpers
+- [SSTORE2](https://vectorized.github.io/solady/utils/sstore2.md): data stored as contract code
+- [LibPRNG](https://vectorized.github.io/solady/utils/libprng.md): pseudorandom numbers
+- [DateTimeLib](https://vectorized.github.io/solady/utils/datetimelib.md): date and time math
+- [MetadataReaderLib](https://vectorized.github.io/solady/utils/metadatareaderlib.md): robust token metadata reads
+- [SemVerLib](https://vectorized.github.io/solady/utils/semverlib.md): semantic version comparison
+- [BlockHashLib](https://vectorized.github.io/solady/utils/blockhashlib.md): block hashes beyond 256 blocks
+- [GasBurnerLib](https://vectorized.github.io/solady/utils/gasburnerlib.md): burn gas without reverting
+- [DeploylessPredeployQueryer](https://vectorized.github.io/solady/utils/deploylesspredeployqueryer.md): query predeploys without deploying
+
+## Optional
+
+- [Overview](https://vectorized.github.io/solady/overview.md): install and compatibility notes
+- [Source on GitHub](https://github.com/Vectorized/solady/tree/main/src): the final word on behavior
