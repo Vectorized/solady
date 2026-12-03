@@ -29,7 +29,7 @@
   ```
 - `src/utils/clz/` holds versions that use the `CLZ` opcode (Osaka). Only use them on chains and compiler versions that support it.
 - `src/utils/legacy/` and `src/*/ext/` hold legacy code and chain- or protocol-specific variants (for example `ext/zksync`). Use the main files unless you target that chain or protocol.
-- Most contracts work in both regular and upgradeable (proxy) contracts. In a proxy, call the internal init functions (such as `_initializeOwner`) from your initializer instead of the constructor.
+- Most contracts work in both regular and upgradeable (proxy) contracts, with no separate upgradeable package. They keep state in fixed custom storage slots, so they don't collide with your own variables. In a proxy, call the internal init functions (such as `_initializeOwner`) from your initializer instead of the constructor.
 
 ### Traps that models get wrong
 

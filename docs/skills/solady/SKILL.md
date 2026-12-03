@@ -33,8 +33,9 @@ Solady trades guard rails for gas. Most bugs that agents write with it come from
 8. `SafeTransferLib` takes `address token`, not `IERC20`. Use `forceSafeTransferETH` to pay addresses you don't control, so a reverting receiver can't block you. It may deliver the ETH without running the receiver's code, so don't depend on state updates in its `receive` or `fallback`.
 9. `ECDSA.recover` reverts on bad signatures, and `tryRecover` returns `address(0)`. Neither stops malleability. Use nonces and EIP-712 digests, never the signature itself as an ID.
 10. `ReentrancyGuardTransient` uses transient storage only on Ethereum mainnet unless you override `_useTransientReentrancyGuardOnlyOnMainnet()` to return `false`.
-11. Most Solady contracts keep state in fixed custom storage slots. Never swap an OZ contract for Solady inside an existing upgradeable proxy.
+11. Most Solady contracts are upgradeable by default. There's no separate upgradeable package, and they keep state in fixed custom storage slots, so they don't collide with your own variables. Call their init functions (such as `_initializeOwner`) from your initializer. Because of those custom slots, never swap an OZ contract for Solady inside an existing upgradeable proxy.
 12. Tests: Solady reverts with its own short custom errors (`Unauthorized()`, `InsufficientBalance()`, ...). Expect those, not OZ's. `Initializable`'s errors are the exception and match OZ.
+13. Don't copy isolated assembly snippets from Solady into your own code. Its optimizations depend on the surrounding code and the file's notes. Call the library function instead.
 
 ## Before you finish
 
