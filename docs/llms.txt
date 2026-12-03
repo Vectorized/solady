@@ -27,7 +27,7 @@
       function add(address a) external { holders.add(a); }
   }
   ```
-- `src/utils/clz/` holds versions that use the `CLZ` opcode (Osaka). Only use them on chains and compiler versions that support it.
+- `src/utils/clz/` holds cheaper versions of `FixedPointMathLib`, `LibBit`, `LibRLP` and `LibZip` that use the `CLZ` opcode (Osaka), plus `clz/g/LibRLP.sol`. They have the same API, so swap the import (`solady/utils/clz/LibBit.sol`), except that `LibBit.clz` is named `clz_` there. They need solc 0.8.30 or later with `evm_version = "osaka"`, and a chain that supports `CLZ`. Otherwise use the main files. As with `g/`, don't mix a `clz/` library and its main version in one project, because their structs (such as `LibRLP.List`) are different types.
 - `src/utils/legacy/` and `src/*/ext/` hold legacy code and chain- or protocol-specific variants (for example `ext/zksync`). Use the main files unless you target that chain or protocol.
 - Most contracts work in both regular and upgradeable (proxy) contracts, with no separate upgradeable package. They keep state in fixed custom storage slots, so they don't collide with your own variables. In a proxy, call the internal init functions (such as `_initializeOwner`) from your initializer instead of the constructor.
 
