@@ -8,7 +8,8 @@ async function main() {
     'gen-enumerable-map-lib.js',
     'gen-safe-cast-lib.js',
     'gen-globalized-libs.js',
-    'remove-trailing-whitespace.js'
+    'remove-trailing-whitespace.js',
+    'gen-docs.js'
   ];
   const jsRuntime = process.argv[0];
   scripts.forEach(scriptRelPath => {

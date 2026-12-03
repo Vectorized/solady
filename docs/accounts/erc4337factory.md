@@ -47,11 +47,7 @@ Any `msg.value` will simply be forwarded to the account, regardless.
 ### getAddress(bytes32)
 
 ```solidity
-function getAddress(bytes32 ownSalt)
-    public
-    view
-    virtual
-    returns (address)
+function getAddress(bytes32 ownSalt) public view virtual returns (address)
 ```
 
 Returns the deterministic address of the account created via `createAccount`.

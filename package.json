@@ -5,7 +5,9 @@
   "description": "Optimized Solidity snippets.",
   "files": [
     "src/**/*.sol",
-    "js/**/*"
+    "js/**/*",
+    "docs/llms.txt",
+    "docs/skills/**"
   ],
   "main": "js/solady.js",
   "module": "js/solady.js",

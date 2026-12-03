@@ -100,7 +100,6 @@ enum OperationState {
     Waiting, // 1.
     Ready, // 2.
     Done // 3.
-
 }
 ```
 

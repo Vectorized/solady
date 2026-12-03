@@ -452,9 +452,7 @@ Returns bytes in calldata. Performs bounds checks.
 ### checkInCalldata(bytes,bytes)
 
 ```solidity
-function checkInCalldata(bytes calldata x, bytes calldata a)
-    internal
-    pure
+function checkInCalldata(bytes calldata x, bytes calldata a) internal pure
 ```
 
 Checks if `x` is in `a`. Assumes `a` has been checked.

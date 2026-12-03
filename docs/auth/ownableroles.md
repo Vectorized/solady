@@ -168,11 +168,7 @@ If the caller does not have a role, then it will be an no-op for the role.
 ### rolesOf(address)
 
 ```solidity
-function rolesOf(address user)
-    public
-    view
-    virtual
-    returns (uint256 roles)
+function rolesOf(address user) public view virtual returns (uint256 roles)
 ```
 
 Returns the roles of `user`.

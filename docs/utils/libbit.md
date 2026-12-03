@@ -224,10 +224,7 @@ Returns `w | x | y`.
 ### or(bool,bool,bool,bool)
 
 ```solidity
-function or(bool v, bool w, bool x, bool y)
-    internal
-    pure
-    returns (bool z)
+function or(bool v, bool w, bool x, bool y) internal pure returns (bool z)
 ```
 
 Returns `v | w | x | y`.
