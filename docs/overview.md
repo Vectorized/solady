@@ -25,7 +25,7 @@ If your contracts compile with Solidity 0.8.13 or later, you can import librarie
 - [llms.txt](https://vectorized.github.io/solady/llms.txt): docs index, common traps, and which function to use.
 - [SKILL.md](https://vectorized.github.io/solady/skills/solady/SKILL.md): rules for coding agents.
 
-Agents will not find these on their own. To install the skill (Foundry):
+To install the Claude Code skill in a Foundry project:
 
 ```sh
 mkdir -p .claude/skills && cp -r lib/solady/docs/skills/solady .claude/skills/
