@@ -1,11 +1,15 @@
 # Solady
 
-> Solady is a library of gas-optimized Solidity contracts and libraries: tokens (ERC20, ERC721, ERC1155, ERC4626, ERC6909), auth (Ownable, OwnableRoles), smart accounts (ERC4337, ERC6551, ERC7821, ERC1271), proxies and clones, signatures, fixed-point math, data structures and string/bytes utilities. Most of it is written in inline assembly and trades some guard rails for gas, so read the notes below before using it.
+> Solady is a library of gas-optimized Solidity contracts and libraries: tokens (ERC20, ERC721, ERC1155, ERC4626, ERC6909), auth (Ownable, OwnableRoles), smart accounts (ERC4337, ERC6551, ERC7821, ERC1271), proxies and clones, signatures, fixed-point math, data structures and string/bytes utilities. Most of it is written in inline assembly.
+
+### Flavour
+
+Solady is built for experts who want maximum control and performance, in the spirit of the Rust and C++ standard libraries. Guard checks that a standard doesn't require are left out for gas, and some odd-looking code is there to steer the Solidity compiler into tighter opcodes. Don't "fix" them, and don't assume OpenZeppelin's behavior. Read the NatSpec and add your own checks where your contract needs them.
 
 ### How to use these docs
 
 - The library links below point to plain Markdown API pages generated from the source NatSpec. The source in `src/` is the final word.
-- [skills/solady/SKILL.md](https://vectorized.github.io/solady/skills/solady/SKILL.md) is a short rule list for coding agents. Copy it to `.claude/skills/solady/SKILL.md`, or paste it into your `AGENTS.md`.
+- [skills/solady/SKILL.md](https://vectorized.github.io/solady/skills/solady/SKILL.md) is a short rule list for coding agents.
 - Install with Foundry: `forge install vectorized/solady`. Foundry's auto-remapping gives `solady/=lib/solady/src/`, so imports look like `import {SafeTransferLib} from "solady/utils/SafeTransferLib.sol";`.
 - Install with npm: `npm install solady`. Without a remapping, imports look like `import {SafeTransferLib} from "solady/src/utils/SafeTransferLib.sol";`.
 - If the project compiles with Solidity 0.8.13 or later, prefer the `src/utils/g/` version of a library when one exists. These files declare `using ... for ... global` on their structs, so you don't write a `using` line in every contract, and the struct types are top-level (`AddressSet` instead of `EnumerableSetLib.AddressSet`). Below 0.8.13, use the normal files. Pick one version per library across the project, because the struct types from the two versions are different types and won't mix. Both versions of `LibTransient` need Solidity 0.8.24 or later targeting Cancun.
@@ -33,9 +37,9 @@
 
 ### Traps that models get wrong
 
-- `Ownable` and `OwnableRoles` do NOT set the owner to `msg.sender`. You must call `_initializeOwner(owner)` in the constructor or initializer, or the contract has no owner. `_initializeOwner` has no access check, and its repeat-call guard is off unless you override `_guardInitializeOwner()` to return `true`. Call it only from a constructor or an `initializer` function.
+- `Ownable` and `OwnableRoles` do NOT set the owner to `msg.sender`. You must call `_initializeOwner(owner)` in the constructor or initializer, or the contract has no owner. `_initializeOwner` has no access check, and its repeat-call guard is off unless you override `_guardInitializeOwner()` to return `true`.
 - Upgradeable contracts: initialize the proxy in the same transaction that deploys it (for example `ERC1967Factory.deployAndCall`), and lock the implementation so nobody can initialize it directly, usually by calling `_disableInitializers()` in its constructor.
-- `ERC20` and `ERC6909` do not revert on minting or transferring to the zero address, zero-amount transfers, or self-approvals. To reduce supply, call `_burn`. A transfer to `address(0)` just credits the zero address. `ERC721` does revert on mints and transfers to the zero address, but allows self-approvals.
+- `ERC20` and `ERC6909` do not revert on minting or transferring to the zero address, zero-amount transfers, or self-approvals. To reduce supply, call `_burn`. `ERC721` does revert on mints and transfers to the zero address, but allows self-approvals.
 - `ERC20` gives the Permit2 contract an infinite allowance by default, and `approve`/`permit` to Permit2 with any amount other than `type(uint256).max` reverts. Override `_givePermit2InfiniteAllowance()` to return `false` if you don't want that.
 - `ERC20` is abstract: you must implement `name()` and `symbol()`. For cheaper `permit`, override `_constantNameHash()` to return a precomputed constant of `keccak256(bytes(name()))` when the name never changes.
 - `ERC721` requires `name()`, `symbol()` and `tokenURI(uint256)`. `ERC1155` requires `uri(uint256)`. `ERC6909` requires `name(uint256)`, `symbol(uint256)` and `tokenURI(uint256)`. `ERC4626` requires `asset()`, `name()` and `symbol()`.
@@ -119,7 +123,7 @@
 
 #### Other
 
-- Reentrancy guard: `ReentrancyGuardTransient` (transient storage on mainnet by default, see the traps above) or `ReentrancyGuard`. Both give `nonReentrant` and `nonReadReentrant`.
+- Reentrancy guard: `ReentrancyGuardTransient` (see the traps above) or `ReentrancyGuard`. Both give `nonReentrant` and `nonReadReentrant`.
 - Batching calls to your own contract: inherit `Multicallable` (`multicall(bytes[])`). It delegatecalls itself and rejects `msg.value` by default.
 - Batch executor for smart accounts: `ERC7821`. By default it only allows the account to call itself with empty `opData`, so override the authorization for signed batches or an EntryPoint.
 - Reading `name`/`symbol`/`decimals` from tokens that may be non-standard: `MetadataReaderLib`. `readDecimals` returns 0 when the read fails, which looks the same as a token with 0 decimals.
@@ -134,11 +138,11 @@ Most models write OpenZeppelin-style code by default. When you switch to Solady,
 
 - `Ownable(initialOwner)` constructor: inherit Solady `Ownable` and call `_initializeOwner(initialOwner)` yourself. The revert error is `Unauthorized()`, not `OwnableUnauthorizedAccount`.
 - `AccessControl` with `bytes32` roles: `OwnableRoles` with `uint256` bitmask roles (the built-in `_ROLE_0` to `_ROLE_255` constants), or `EnumerableRoles` with numeric role IDs. There is no role-admin hierarchy, so the owner manages roles.
-- `ERC20("Name", "SYM")` constructor: override `name()` and `symbol()` instead. `ERC20Permit` is built in. OZ v5 `_update` hook: use `_beforeTokenTransfer` / `_afterTokenTransfer`. Unlike OZ, transfers to `address(0)` don't revert.
-- `ERC721` / `ERC1155` hooks: same as above. `ERC1155` hooks also need `_useBeforeTokenTransfer()` / `_useAfterTokenTransfer()` to return `true`. Solady has no `ERC721Enumerable`, `Pausable`, `ERC20Burnable` or `ERC20Capped`, so write those few lines yourself.
-- `SafeERC20.safeTransfer(IERC20 token, ...)`: `SafeTransferLib.safeTransfer(address token, ...)`. It takes `address`, not `IERC20`. `forceApprove`: `safeApproveWithRetry`.
+- `ERC20("Name", "SYM")` constructor: override `name()` and `symbol()` instead. `ERC20Permit` is built in. OZ v5 `_update` hook: use `_beforeTokenTransfer` / `_afterTokenTransfer`.
+- `ERC721` / `ERC1155` hooks: same as above. Solady has no `ERC721Enumerable`, `Pausable`, `ERC20Burnable` or `ERC20Capped`, so write those few lines yourself.
+- `SafeERC20.safeTransfer(IERC20 token, ...)`: `SafeTransferLib.safeTransfer(address token, ...)`. `forceApprove`: `safeApproveWithRetry`.
 - `Address.sendValue(to, amount)`: `SafeTransferLib.safeTransferETH(to, amount)`, or `forceSafeTransferETH` if the recipient must not be able to block you.
-- `Math.mulDiv(x, y, d)`: `FixedPointMathLib.fullMulDiv(x, y, d)`. Solady's `mulDiv` is NOT the same. It reverts if `x * y` overflows 256 bits, while OZ's `mulDiv` is full precision. `Math.Rounding.Ceil`: the `Up` variant (`fullMulDivUp`).
+- `Math.mulDiv(x, y, d)`: `FixedPointMathLib.fullMulDiv(x, y, d)`. Solady's `mulDiv` reverts if `x * y` overflows 256 bits. `Math.Rounding.Ceil`: the `Up` variant (`fullMulDivUp`).
 - `SafeCast.toUint128(x)`: `SafeCastLib.toUint128(x)` (same names).
 - `ECDSA.recover`: `ECDSA.recover` (both revert). OZ `tryRecover` returns `(address, RecoverError, bytes32)`, and Solady `tryRecover` returns just the address, which is `address(0)` on failure. `MessageHashUtils.toEthSignedMessageHash`: `ECDSA.toEthSignedMessageHash`.
 - `SignatureChecker.isValidSignatureNow(address signer, hash, signature)`: `SignatureCheckerLib.isValidSignatureNow` (same arguments). Solady has no version of OZ's ERC-7913 overload that takes a `bytes` signer.
@@ -146,9 +150,9 @@ Most models write OpenZeppelin-style code by default. When you switch to Solady,
 - `MerkleProof.verify(proof, root, leaf)`: `MerkleProofLib.verify(proof, root, leaf)` (same order). `verifyCalldata` also exists.
 - `Strings.toString` / `toHexString` / `toChecksumHexString`: `LibString.toString` / `toHexString` / `toHexStringChecksummed`. `Base64.encode`: `Base64.encode`.
 - `Clones.clone` / `cloneDeterministic` / `predictDeterministicAddress(impl, salt, deployer)`: `LibClone` functions with the same names and argument order, except the overloads that send ETH: OZ puts `value` last (`clone(impl, value)`), and Solady puts it first (`clone(value, impl)`).
-- `ERC1967Proxy`: `LibClone.deployERC1967(impl)` and initialize the proxy in the same transaction, or `ERC1967Factory.deployAndCall(impl, admin, initData)`. `UUPSUpgradeable` and `Initializable` work like OZ's (`_authorizeUpgrade`, `initializer`, `reinitializer`, `_disableInitializers`). One difference: Solady's `onlyProxy` only checks that the code isn't running at the implementation's own address, while OZ also checks the proxy's ERC-1967 slot points to this implementation.
+- `ERC1967Proxy`: `LibClone.deployERC1967(impl)` (initialize it in the same transaction), or `ERC1967Factory.deployAndCall(impl, admin, initData)`. `UUPSUpgradeable` and `Initializable` work like OZ's (`_authorizeUpgrade`, `initializer`, `reinitializer`, `_disableInitializers`). One difference: Solady's `onlyProxy` only checks that the code isn't running at the implementation's own address, while OZ also checks the proxy's ERC-1967 slot points to this implementation.
 - `EnumerableSet` / `EnumerableMap`: `EnumerableSetLib` / `EnumerableMapLib`. `BitMaps`: `LibBitmap`. `Multicall`: `Multicallable`. `ReentrancyGuard`: `ReentrancyGuard` or `ReentrancyGuardTransient`.
-- Storage layout: most Solady contracts keep their state in fixed custom slots, not in the order you declare variables. Never swap an OZ contract for its Solady version in an already-deployed upgradeable proxy. The old data won't be where Solady reads it.
+- Storage layout: never swap an OZ contract for its Solady version in an already-deployed upgradeable proxy. Solady's state lives in custom slots, so the old data won't be where Solady reads it.
 - Tests: Solady reverts with its own short custom errors (`Unauthorized()`, `InsufficientBalance()`, `TransferFromFailed()` and so on). Update any `vm.expectRevert` that expects OZ error names. `Initializable`'s `InvalidInitialization()` and `NotInitializing()` match OZ's and don't need changing.
 
 ## Accounts
@@ -241,4 +245,4 @@ Most models write OpenZeppelin-style code by default. When you switch to Solady,
 ## Optional
 
 - [Overview](https://vectorized.github.io/solady/overview.md): install and compatibility notes
-- [Source on GitHub](https://github.com/Vectorized/solady/tree/main/src): the final word on behavior
+- [Source on GitHub](https://github.com/Vectorized/solady/tree/main/src): Solidity source
