@@ -434,6 +434,13 @@ contract SafeTransferLibTest is SoladyTest {
         assertEq(result, amount <= balance);
     }
 
+    function testTrySafeTransfer(address to, uint256 amount) public {
+        uint256 balance = _random();
+        erc20.burn(address(this), type(uint256).max - balance);
+        bool result = SafeTransferLib.trySafeTransfer(address(erc20), to, amount);
+        assertEq(result, amount <= balance);
+    }
+
     function testTransferAllFromWithStandardERC20() public {
         forceApprove(address(erc20), address(this), address(this), type(uint256).max);
         SafeTransferLib.safeTransferAllFrom(address(erc20), address(this), address(1));
@@ -490,7 +497,13 @@ contract SafeTransferLibTest is SoladyTest {
     }
 
     function safeTransfer(address token, address to, uint256 amount) public {
-        SafeTransferLib.safeTransfer(token, to, amount);
+        if (_randomChance(2)) {
+            if (!SafeTransferLib.trySafeTransfer(token, to, amount)) {
+                revert SafeTransferLib.TransferFailed();
+            }
+        } else {
+            SafeTransferLib.safeTransfer(token, to, amount);
+        }
     }
 
     function testTransferETHToContractWithoutFallbackReverts() public {
@@ -708,6 +721,10 @@ contract SafeTransferLibTest is SoladyTest {
         uint256 preBal = ERC20(token).balanceOf(to);
         if (amount == ERC20(token).balanceOf(address(this)) && _randomChance(2)) {
             SafeTransferLib.safeTransferAll(address(token), _brutalized(to));
+        } else if (_randomChance(2)) {
+            if (!SafeTransferLib.trySafeTransfer(address(token), _brutalized(to), amount)) {
+                revert SafeTransferLib.TransferFailed();
+            }
         } else {
             SafeTransferLib.safeTransfer(address(token), _brutalized(to), amount);
         }

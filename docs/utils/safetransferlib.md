@@ -298,6 +298,16 @@ function safeTransfer(address token, address to, uint256 amount) internal
 Sends `amount` of ERC20 `token` from the current contract to `to`.   
 Reverts upon failure.
 
+### trySafeTransfer(address,address,uint256)
+
+```solidity
+function trySafeTransfer(address token, address to, uint256 amount)
+    internal
+    returns (bool success)
+```
+
+Sends `amount` of ERC20 `token` from the current contract to `to`.
+
 ### safeTransferAll(address,address)
 
 ```solidity
