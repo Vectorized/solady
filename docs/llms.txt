@@ -9,7 +9,7 @@ Solady is built for experts who want maximum control and performance, in the spi
 ### How to use these docs
 
 - The library links below point to plain Markdown API pages generated from the source NatSpec. The source in `src/` is the final word.
-- [skills/solady/SKILL.md](https://vectorized.github.io/solady/skills/solady/SKILL.md) is a short rule list for coding agents.
+- [skills/solady/SKILL.md](skills/solady/SKILL.md) describes how coding agents can use this guide alongside the installed source.
 - Install with Foundry: `forge install vectorized/solady`. Foundry's auto-remapping gives `solady/=lib/solady/src/`, so imports look like `import {SafeTransferLib} from "solady/utils/SafeTransferLib.sol";`.
 - Install with npm: `npm install solady`. Without a remapping, imports look like `import {SafeTransferLib} from "solady/src/utils/SafeTransferLib.sol";`.
 - If the project compiles with Solidity 0.8.13 or later, prefer the `src/utils/g/` version of a library when one exists. These files declare `using ... for ... global` on their structs, so you don't write a `using` line in every contract, and the struct types are top-level (`AddressSet` instead of `EnumerableSetLib.AddressSet`). Below 0.8.13, use the normal files. Pick one version per library across the project, because the struct types from the two versions are different types and won't mix. Both versions of `LibTransient` need Solidity 0.8.24 or later targeting Cancun.
@@ -34,9 +34,11 @@ Solady is built for experts who want maximum control and performance, in the spi
 - `src/utils/clz/` holds cheaper versions of `FixedPointMathLib`, `LibBit`, `LibRLP` and `LibZip` that use the `CLZ` opcode (Osaka), plus `clz/g/LibRLP.sol`. They have the same API, so swap the import (`solady/utils/clz/LibBit.sol`), except that `LibBit.clz` is named `clz_` there. They need solc 0.8.31 or later with `evm_version = "osaka"`, and a chain that supports `CLZ`. Otherwise use the main files. Don't mix `clz/LibRLP.sol` with the main `LibRLP.sol` in one project, because their `List` structs are different types.
 - `src/utils/legacy/` and `src/*/ext/` hold legacy code and chain- or protocol-specific variants (for example `ext/zksync`). Use the main files unless you target that chain or protocol.
 - Most contracts work in both regular and upgradeable (proxy) contracts, with no separate upgradeable package. They keep state in fixed custom storage slots, so they don't collide with your own variables. In a proxy, call the internal init functions (such as `_initializeOwner`) from your initializer instead of the constructor.
+- Check that the target chain supports the opcodes used by your imports, including `PUSH0` (Shanghai), `TSTORE` (Cancun) and `CLZ` (Osaka).
 
 ### Traps that models get wrong
 
+- Call the library function instead of copying an isolated assembly snippet. Its optimizations can depend on the surrounding code.
 - `Ownable` and `OwnableRoles` do NOT set the owner to `msg.sender`. You must call `_initializeOwner(owner)` in the constructor or initializer, or the contract has no owner. `_initializeOwner` has no access check, and its repeat-call guard is off unless you override `_guardInitializeOwner()` to return `true`.
 - Upgradeable contracts: initialize the proxy in the same transaction that deploys it (for example `ERC1967Factory.deployAndCall`), and lock the implementation so nobody can initialize it directly, usually by calling `_disableInitializers()` in its constructor.
 - `ERC20` and `ERC6909` do not revert on minting or transferring to the zero address, zero-amount transfers, or self-approvals. To reduce supply, call `_burn`. `ERC721` does revert on mints and transfers to the zero address, but allows self-approvals.
@@ -157,92 +159,92 @@ Most models write OpenZeppelin-style code by default. When you switch to Solady,
 
 ## Accounts
 
-- [ERC4337](https://vectorized.github.io/solady/accounts/erc4337.md): simple ERC4337 smart account
-- [ERC4337Factory](https://vectorized.github.io/solady/accounts/erc4337factory.md): factory for ERC4337 accounts
-- [ERC6551](https://vectorized.github.io/solady/accounts/erc6551.md): token-bound account
-- [ERC6551Proxy](https://vectorized.github.io/solady/accounts/erc6551proxy.md): relay proxy for upgradeable ERC6551 accounts
-- [ERC7821](https://vectorized.github.io/solady/accounts/erc7821.md): minimal batch executor mixin
-- [ERC1271](https://vectorized.github.io/solady/accounts/erc1271.md): ERC1271 mixin with nested EIP-712
-- [EIP7702Proxy](https://vectorized.github.io/solady/accounts/eip7702proxy.md): relay proxy for EIP-7702 delegations
-- [LibEIP7702](https://vectorized.github.io/solady/accounts/libeip7702.md): EIP-7702 helpers
-- [LibERC6551](https://vectorized.github.io/solady/accounts/liberc6551.md): interacting with ERC6551 accounts
-- [LibERC7579](https://vectorized.github.io/solady/accounts/liberc7579.md): ERC7579 mode and execution data
-- [Receiver](https://vectorized.github.io/solady/accounts/receiver.md): receive ETH and safe-transferred ERC721/ERC1155
-- [Timelock](https://vectorized.github.io/solady/accounts/timelock.md): simple timelock
+- [ERC4337](accounts/erc4337.md): simple ERC4337 smart account
+- [ERC4337Factory](accounts/erc4337factory.md): factory for ERC4337 accounts
+- [ERC6551](accounts/erc6551.md): token-bound account
+- [ERC6551Proxy](accounts/erc6551proxy.md): relay proxy for upgradeable ERC6551 accounts
+- [ERC7821](accounts/erc7821.md): minimal batch executor mixin
+- [ERC1271](accounts/erc1271.md): ERC1271 mixin with nested EIP-712
+- [EIP7702Proxy](accounts/eip7702proxy.md): relay proxy for EIP-7702 delegations
+- [LibEIP7702](accounts/libeip7702.md): EIP-7702 helpers
+- [LibERC6551](accounts/liberc6551.md): interacting with ERC6551 accounts
+- [LibERC7579](accounts/liberc7579.md): ERC7579 mode and execution data
+- [Receiver](accounts/receiver.md): receive ETH and safe-transferred ERC721/ERC1155
+- [Timelock](accounts/timelock.md): simple timelock
 
 ## Auth
 
-- [Ownable](https://vectorized.github.io/solady/auth/ownable.md): single owner with 2-step handover
-- [OwnableRoles](https://vectorized.github.io/solady/auth/ownableroles.md): owner plus bitmask roles
-- [EnumerableRoles](https://vectorized.github.io/solady/auth/enumerableroles.md): enumerable roles
-- [TimedRoles](https://vectorized.github.io/solady/auth/timedroles.md): roles with time windows
+- [Ownable](auth/ownable.md): single owner with 2-step handover
+- [OwnableRoles](auth/ownableroles.md): owner plus bitmask roles
+- [EnumerableRoles](auth/enumerableroles.md): enumerable roles
+- [TimedRoles](auth/timedroles.md): roles with time windows
 
 ## Tokens
 
-- [ERC20](https://vectorized.github.io/solady/tokens/erc20.md): ERC20 with EIP-2612 permit
-- [ERC20Votes](https://vectorized.github.io/solady/tokens/erc20votes.md): ERC20 with ERC5805 votes
-- [ERC721](https://vectorized.github.io/solady/tokens/erc721.md): ERC721 with storage hitchhiking
-- [ERC1155](https://vectorized.github.io/solady/tokens/erc1155.md): ERC1155
-- [ERC6909](https://vectorized.github.io/solady/tokens/erc6909.md): minimal multi-token
-- [ERC4626](https://vectorized.github.io/solady/tokens/erc4626.md): tokenized vault
-- [ERC2981](https://vectorized.github.io/solady/tokens/erc2981.md): NFT royalties
-- [WETH](https://vectorized.github.io/solady/tokens/weth.md): wrapped ETH
+- [ERC20](tokens/erc20.md): ERC20 with EIP-2612 permit
+- [ERC20Votes](tokens/erc20votes.md): ERC20 with ERC5805 votes
+- [ERC721](tokens/erc721.md): ERC721 with storage hitchhiking
+- [ERC1155](tokens/erc1155.md): ERC1155
+- [ERC6909](tokens/erc6909.md): minimal multi-token
+- [ERC4626](tokens/erc4626.md): tokenized vault
+- [ERC2981](tokens/erc2981.md): NFT royalties
+- [WETH](tokens/weth.md): wrapped ETH
 
 ## Utils
 
-- [SafeTransferLib](https://vectorized.github.io/solady/utils/safetransferlib.md): safe ETH and ERC20 transfers
-- [FixedPointMathLib](https://vectorized.github.io/solady/utils/fixedpointmathlib.md): fixed-point and integer math
-- [SafeCastLib](https://vectorized.github.io/solady/utils/safecastlib.md): integer casts that revert on overflow
-- [ECDSA](https://vectorized.github.io/solady/utils/ecdsa.md): ECDSA recovery
-- [SignatureCheckerLib](https://vectorized.github.io/solady/utils/signaturecheckerlib.md): ECDSA, ERC1271 and ERC6492 checks
-- [EIP712](https://vectorized.github.io/solady/utils/eip712.md): typed data hashing
-- [P256](https://vectorized.github.io/solady/utils/p256.md): P-256 verification
-- [WebAuthn](https://vectorized.github.io/solady/utils/webauthn.md): WebAuthn verification
-- [MerkleProofLib](https://vectorized.github.io/solady/utils/merkleprooflib.md): Merkle proof verification
-- [MerkleTreeLib](https://vectorized.github.io/solady/utils/merkletreelib.md): Merkle tree generation
-- [LibClone](https://vectorized.github.io/solady/utils/libclone.md): minimal proxies, ERC1967 and beacon proxies
-- [CREATE3](https://vectorized.github.io/solady/utils/create3.md): deterministic deployment independent of init code
-- [ERC1967Factory](https://vectorized.github.io/solady/utils/erc1967factory.md): factory for admin-managed ERC1967 proxies
-- [ERC1967FactoryConstants](https://vectorized.github.io/solady/utils/erc1967factoryconstants.md): address and bytecode of the canonical ERC1967Factory
-- [UUPSUpgradeable](https://vectorized.github.io/solady/utils/uupsupgradeable.md): UUPS proxy mixin
-- [UpgradeableBeacon](https://vectorized.github.io/solady/utils/upgradeablebeacon.md): beacon for ERC1967 beacon proxies
-- [Initializable](https://vectorized.github.io/solady/utils/initializable.md): initializer modifiers
-- [ReentrancyGuard](https://vectorized.github.io/solady/utils/reentrancyguard.md): storage-based reentrancy guard
-- [ReentrancyGuardTransient](https://vectorized.github.io/solady/utils/reentrancyguardtransient.md): transient-storage reentrancy guard
-- [CallContextChecker](https://vectorized.github.io/solady/utils/callcontextchecker.md): checks for delegatecall and call context
-- [Multicallable](https://vectorized.github.io/solady/utils/multicallable.md): multicall on self
-- [Lifebuoy](https://vectorized.github.io/solady/utils/lifebuoy.md): rescue stuck ETH and tokens
-- [LibString](https://vectorized.github.io/solady/utils/libstring.md): string conversion and manipulation
-- [LibBytes](https://vectorized.github.io/solady/utils/libbytes.md): bytes manipulation
-- [Base64](https://vectorized.github.io/solady/utils/base64.md): Base64 encode and decode
-- [Base58](https://vectorized.github.io/solady/utils/base58.md): Base58 encode and decode
-- [JSONParserLib](https://vectorized.github.io/solady/utils/jsonparserlib.md): JSON parsing
-- [LibZip](https://vectorized.github.io/solady/utils/libzip.md): compression
-- [LibRLP](https://vectorized.github.io/solady/utils/librlp.md): RLP encoding and CREATE addresses
-- [EfficientHashLib](https://vectorized.github.io/solady/utils/efficienthashlib.md): cheaper keccak256
-- [LibBit](https://vectorized.github.io/solady/utils/libbit.md): bit twiddling
-- [LibBitmap](https://vectorized.github.io/solady/utils/libbitmap.md): packed booleans in storage
-- [LibMap](https://vectorized.github.io/solady/utils/libmap.md): packed unsigned integers in storage
-- [EnumerableSetLib](https://vectorized.github.io/solady/utils/enumerablesetlib.md): enumerable sets
-- [EnumerableMapLib](https://vectorized.github.io/solady/utils/enumerablemaplib.md): enumerable maps
-- [RedBlackTreeLib](https://vectorized.github.io/solady/utils/redblacktreelib.md): red-black tree in storage
-- [MinHeapLib](https://vectorized.github.io/solady/utils/minheaplib.md): min-heap in storage or memory
-- [DynamicArrayLib](https://vectorized.github.io/solady/utils/dynamicarraylib.md): growable memory arrays
-- [DynamicBufferLib](https://vectorized.github.io/solady/utils/dynamicbufferlib.md): growable byte buffers
-- [LibSort](https://vectorized.github.io/solady/utils/libsort.md): sorting and set operations on memory arrays
-- [LibTransient](https://vectorized.github.io/solady/utils/libtransient.md): transient storage helpers
-- [LibStorage](https://vectorized.github.io/solady/utils/libstorage.md): basic storage helpers
-- [LibCall](https://vectorized.github.io/solady/utils/libcall.md): low-level call helpers
-- [SSTORE2](https://vectorized.github.io/solady/utils/sstore2.md): data stored as contract code
-- [LibPRNG](https://vectorized.github.io/solady/utils/libprng.md): pseudorandom numbers
-- [DateTimeLib](https://vectorized.github.io/solady/utils/datetimelib.md): date and time math
-- [MetadataReaderLib](https://vectorized.github.io/solady/utils/metadatareaderlib.md): robust token metadata reads
-- [SemVerLib](https://vectorized.github.io/solady/utils/semverlib.md): semantic version comparison
-- [BlockHashLib](https://vectorized.github.io/solady/utils/blockhashlib.md): block hashes beyond 256 blocks
-- [GasBurnerLib](https://vectorized.github.io/solady/utils/gasburnerlib.md): burn gas without reverting
-- [DeploylessPredeployQueryer](https://vectorized.github.io/solady/utils/deploylesspredeployqueryer.md): query predeploys without deploying
+- [SafeTransferLib](utils/safetransferlib.md): safe ETH and ERC20 transfers
+- [FixedPointMathLib](utils/fixedpointmathlib.md): fixed-point and integer math
+- [SafeCastLib](utils/safecastlib.md): integer casts that revert on overflow
+- [ECDSA](utils/ecdsa.md): ECDSA recovery
+- [SignatureCheckerLib](utils/signaturecheckerlib.md): ECDSA, ERC1271 and ERC6492 checks
+- [EIP712](utils/eip712.md): typed data hashing
+- [P256](utils/p256.md): P-256 verification
+- [WebAuthn](utils/webauthn.md): WebAuthn verification
+- [MerkleProofLib](utils/merkleprooflib.md): Merkle proof verification
+- [MerkleTreeLib](utils/merkletreelib.md): Merkle tree generation
+- [LibClone](utils/libclone.md): minimal proxies, ERC1967 and beacon proxies
+- [CREATE3](utils/create3.md): deterministic deployment independent of init code
+- [ERC1967Factory](utils/erc1967factory.md): factory for admin-managed ERC1967 proxies
+- [ERC1967FactoryConstants](utils/erc1967factoryconstants.md): address and bytecode of the canonical ERC1967Factory
+- [UUPSUpgradeable](utils/uupsupgradeable.md): UUPS proxy mixin
+- [UpgradeableBeacon](utils/upgradeablebeacon.md): beacon for ERC1967 beacon proxies
+- [Initializable](utils/initializable.md): initializer modifiers
+- [ReentrancyGuard](utils/reentrancyguard.md): storage-based reentrancy guard
+- [ReentrancyGuardTransient](utils/reentrancyguardtransient.md): transient-storage reentrancy guard
+- [CallContextChecker](utils/callcontextchecker.md): checks for delegatecall and call context
+- [Multicallable](utils/multicallable.md): multicall on self
+- [Lifebuoy](utils/lifebuoy.md): rescue stuck ETH and tokens
+- [LibString](utils/libstring.md): string conversion and manipulation
+- [LibBytes](utils/libbytes.md): bytes manipulation
+- [Base64](utils/base64.md): Base64 encode and decode
+- [Base58](utils/base58.md): Base58 encode and decode
+- [JSONParserLib](utils/jsonparserlib.md): JSON parsing
+- [LibZip](utils/libzip.md): compression
+- [LibRLP](utils/librlp.md): RLP encoding and CREATE addresses
+- [EfficientHashLib](utils/efficienthashlib.md): cheaper keccak256
+- [LibBit](utils/libbit.md): bit twiddling
+- [LibBitmap](utils/libbitmap.md): packed booleans in storage
+- [LibMap](utils/libmap.md): packed unsigned integers in storage
+- [EnumerableSetLib](utils/enumerablesetlib.md): enumerable sets
+- [EnumerableMapLib](utils/enumerablemaplib.md): enumerable maps
+- [RedBlackTreeLib](utils/redblacktreelib.md): red-black tree in storage
+- [MinHeapLib](utils/minheaplib.md): min-heap in storage or memory
+- [DynamicArrayLib](utils/dynamicarraylib.md): growable memory arrays
+- [DynamicBufferLib](utils/dynamicbufferlib.md): growable byte buffers
+- [LibSort](utils/libsort.md): sorting and set operations on memory arrays
+- [LibTransient](utils/libtransient.md): transient storage helpers
+- [LibStorage](utils/libstorage.md): basic storage helpers
+- [LibCall](utils/libcall.md): low-level call helpers
+- [SSTORE2](utils/sstore2.md): data stored as contract code
+- [LibPRNG](utils/libprng.md): pseudorandom numbers
+- [DateTimeLib](utils/datetimelib.md): date and time math
+- [MetadataReaderLib](utils/metadatareaderlib.md): robust token metadata reads
+- [SemVerLib](utils/semverlib.md): semantic version comparison
+- [BlockHashLib](utils/blockhashlib.md): block hashes beyond 256 blocks
+- [GasBurnerLib](utils/gasburnerlib.md): burn gas without reverting
+- [DeploylessPredeployQueryer](utils/deploylesspredeployqueryer.md): query predeploys without deploying
 
 ## Optional
 
-- [Overview](https://vectorized.github.io/solady/overview.md): install and compatibility notes
+- [Overview](overview.md): install and compatibility notes
 - [Source on GitHub](https://github.com/Vectorized/solady/tree/main/src): Solidity source
