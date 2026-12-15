@@ -364,7 +364,7 @@ library SafeTransferLib {
             mstore(0x34, amount) // Store the `amount` argument.
             mstore(0x00, 0xa9059cbb000000000000000000000000) // `transfer(address,uint256)`.
             success := call(gas(), token, 0, 0x10, 0x44, 0x00, 0x20)
-            if iszero(and(eq(mload(0x00), 1), success)) {
+            if xor(mload(0x00), success) {
                 success := lt(or(iszero(extcodesize(token)), returndatasize()), success)
             }
             mstore(0x34, 0) // Restore the part of the free memory pointer that was overwritten.
