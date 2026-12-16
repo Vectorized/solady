@@ -4,6 +4,7 @@ Notes for coding agents working on Solady itself. For using Solady in another pr
 
 ## Before changing code
 
+- Read the [contribution guidelines](https://github.com/Vectorized/solady/issues/19).
 - Read the whole file you are changing: its NatSpec, the implementation, its tests, and the `git log` for it.
 - Behaving differently from OpenZeppelin is often on purpose. Don't treat it as a bug unless something actually breaks.
 - Each assembly optimization is tuned to the code around it. Don't lift a snippet from one function into another and expect it to stay correct.
@@ -29,8 +30,15 @@ Notes for coding agents working on Solady itself. For using Solady in another pr
 
 - From the repository root, run `forge install` on a fresh checkout. Start with the affected suite, e.g. `forge test --match-path test/ERC20.t.sol`. Add `-vvvv` for traces.
 - The default Paris profile skips some suites. Use `FOUNDRY_PROFILE=post_osaka forge test` for transient storage, CLZ and EIP-7702. See [foundry.toml](foundry.toml) and [CI](.github/workflows/ci.yml) for other profiles and compiler versions.
+- Check that the tests you meant to run were actually selected. A skipped path doesn't fail, it just isn't run.
+- For source changes, run the affected tests again with `--via-ir`. Both pipelines must compile and pass.
+- For assembly that touches memory, use the helpers in [Brutalizer.sol](test/utils/Brutalizer.sol), which `SoladyTest` already inherits. `_brutalizeMemory()` fills memory with junk, `_misalignFreeMemoryPointer()` misaligns the free memory pointer, and `_checkMemory()` checks the free memory pointer, the zero slot and the zero padding of returned bytes and strings.
 - Before submitting a PR, run `forge fmt`, `node prep/all.js` and `forge test` per the [checklist](.github/pull_request_template.md). Review the generated diff.
 
-## Reporting a vulnerability
+## Reporting a bug
 
-See [SECURITY.md](SECURITY.md).
+- Check the NatSpec, tests, `git log`, and existing issues and PRs first. If the behavior is documented, explain why the documented behavior itself is wrong.
+- Give the commit you tested, a reachable call path, the inputs, and the expected and observed results.
+- If you claim a security impact, show that an attacker controls the inputs or state it needs.
+- A defensive check must fix a failure that can actually happen. Weigh it against its gas and bytecode cost.
+- For a suspected vulnerability, don't open a public issue or PR, and don't contact the maintainers yourself. Prepare a draft for a human to review and send, following [SECURITY.md](SECURITY.md).
