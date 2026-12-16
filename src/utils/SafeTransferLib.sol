@@ -286,7 +286,7 @@ library SafeTransferLib {
             mstore(0x2c, shl(96, from)) // Store the `from` argument.
             mstore(0x0c, 0x23b872dd000000000000000000000000) // `transferFrom(address,address,uint256)`.
             success := call(gas(), token, 0, 0x1c, 0x64, 0x00, 0x20)
-            if iszero(and(eq(mload(0x00), 1), success)) {
+            if xor(mload(0x00), success) {
                 success := lt(or(iszero(extcodesize(token)), returndatasize()), success)
             }
             mstore(0x60, 0) // Restore the zero slot to zero.
