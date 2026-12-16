@@ -98,7 +98,7 @@ Suggested gas stipend for contract receiving ETH that disallows any storage writ
 ### GAS_STIPEND_NO_GRIEF
 
 ```solidity
-uint256 internal constant GAS_STIPEND_NO_GRIEF = 100000
+uint256 internal constant GAS_STIPEND_NO_GRIEF = 500000
 ```
 
 Suggested gas stipend for contract receiving ETH to perform a few   
@@ -154,6 +154,7 @@ The force variants:
 - Forwards with an optional gas stipend   
   (defaults to `GAS_STIPEND_NO_GRIEF`, which is sufficient for most cases).   
 - If the target reverts, or if the gas stipend is exhausted,   
+  attempts to force send the ETH via the `ETH_MOVER`, and upon failure,   
   creates a temporary contract to force send the ETH via `SELFDESTRUCT`.   
   Future compatible with `SENDALL`: https://eips.ethereum.org/EIPS/eip-4758.   
 - Reverts if the current contract has insufficient balance.   
