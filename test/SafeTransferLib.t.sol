@@ -157,9 +157,17 @@ contract SafeTransferLibTest is SoladyTest {
     }
 
     function safeTransferFrom(address token, address from, address to, uint256 amount) public {
-        SafeTransferLib.safeTransferFrom(
-            _brutalized(token), _brutalized(from), _brutalized(to), amount
-        );
+        if (_randomChance(2)) {
+            if (!SafeTransferLib.trySafeTransferFrom(
+                    _brutalized(token), _brutalized(from), _brutalized(to), amount
+                )) {
+                revert SafeTransferLib.TransferFromFailed();
+            }
+        } else {
+            SafeTransferLib.safeTransferFrom(
+                _brutalized(token), _brutalized(from), _brutalized(to), amount
+            );
+        }
     }
 
     function testApproveWithMissingReturn() public {
@@ -434,6 +442,47 @@ contract SafeTransferLibTest is SoladyTest {
         assertEq(result, amount <= balance);
     }
 
+    function testTrySafeTransfer(address to, uint256 amount) public {
+        uint256 balance = _random();
+        erc20.burn(address(this), type(uint256).max - balance);
+        bool result = SafeTransferLib.trySafeTransfer(address(erc20), to, amount);
+        assertEq(result, amount <= balance);
+    }
+
+    function testTrySafeTransferWithReturnData(address to, uint256 amount) public brutalizeMemory {
+        address token = address(erc20);
+        bool expected = _mockRandomReturnData(token);
+        assertEq(SafeTransferLib.trySafeTransfer(token, _brutalized(to), amount), expected);
+    }
+
+    function testTrySafeTransferFromWithReturnData(address from, address to, uint256 amount)
+        public
+        brutalizeMemory
+    {
+        address token = address(erc20);
+        bool expected = _mockRandomReturnData(token);
+        assertEq(
+            SafeTransferLib.trySafeTransferFrom(token, _brutalized(from), _brutalized(to), amount),
+            expected
+        );
+    }
+
+    function _mockRandomReturnData(address token) internal returns (bool expected) {
+        uint256 w = _randomChance(4) ? _random() : _random() % 3;
+        uint256 n = _randomChance(4) ? 0 : _randomChance(2) ? 32 : _random() % 65;
+        bytes memory data = abi.encode(w, _random());
+        /// @solidity memory-safe-assembly
+        assembly {
+            mstore(data, n) // Truncate the return data.
+        }
+        if (_randomChance(2)) {
+            vm.mockCallRevert(token, "", data);
+        } else {
+            vm.mockCall(token, "", data);
+            expected = n == 0 || (n >= 32 && w == 1);
+        }
+    }
+
     function testTransferAllFromWithStandardERC20() public {
         forceApprove(address(erc20), address(this), address(this), type(uint256).max);
         SafeTransferLib.safeTransferAllFrom(address(erc20), address(this), address(1));
@@ -490,7 +539,13 @@ contract SafeTransferLibTest is SoladyTest {
     }
 
     function safeTransfer(address token, address to, uint256 amount) public {
-        SafeTransferLib.safeTransfer(token, to, amount);
+        if (_randomChance(2)) {
+            if (!SafeTransferLib.trySafeTransfer(token, to, amount)) {
+                revert SafeTransferLib.TransferFailed();
+            }
+        } else {
+            SafeTransferLib.safeTransfer(token, to, amount);
+        }
     }
 
     function testTransferETHToContractWithoutFallbackReverts() public {
@@ -708,6 +763,10 @@ contract SafeTransferLibTest is SoladyTest {
         uint256 preBal = ERC20(token).balanceOf(to);
         if (amount == ERC20(token).balanceOf(address(this)) && _randomChance(2)) {
             SafeTransferLib.safeTransferAll(address(token), _brutalized(to));
+        } else if (_randomChance(2)) {
+            if (!SafeTransferLib.trySafeTransfer(address(token), _brutalized(to), amount)) {
+                revert SafeTransferLib.TransferFailed();
+            }
         } else {
             SafeTransferLib.safeTransfer(address(token), _brutalized(to), amount);
         }
@@ -760,6 +819,12 @@ contract SafeTransferLibTest is SoladyTest {
         uint256 preBal = ERC20(token).balanceOf(to);
         if (amount == ERC20(token).balanceOf(from) && _randomChance(2)) {
             SafeTransferLib.safeTransferAllFrom(address(token), _brutalized(from), _brutalized(to));
+        } else if (_randomChance(2)) {
+            if (!SafeTransferLib.trySafeTransferFrom(
+                    token, _brutalized(from), _brutalized(to), amount
+                )) {
+                revert SafeTransferLib.TransferFromFailed();
+            }
         } else {
             SafeTransferLib.safeTransferFrom(token, _brutalized(from), _brutalized(to), amount);
         }

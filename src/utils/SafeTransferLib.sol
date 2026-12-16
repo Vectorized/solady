@@ -286,7 +286,7 @@ library SafeTransferLib {
             mstore(0x2c, shl(96, from)) // Store the `from` argument.
             mstore(0x0c, 0x23b872dd000000000000000000000000) // `transferFrom(address,address,uint256)`.
             success := call(gas(), token, 0, 0x1c, 0x64, 0x00, 0x20)
-            if iszero(and(eq(mload(0x00), 1), success)) {
+            if xor(mload(0x00), success) {
                 success := lt(or(iszero(extcodesize(token)), returndatasize()), success)
             }
             mstore(0x60, 0) // Restore the zero slot to zero.
@@ -348,6 +348,24 @@ library SafeTransferLib {
                     mstore(0x00, 0x90b8ec18) // `TransferFailed()`.
                     revert(0x1c, 0x04)
                 }
+            }
+            mstore(0x34, 0) // Restore the part of the free memory pointer that was overwritten.
+        }
+    }
+
+    /// @dev Sends `amount` of ERC20 `token` from the current contract to `to`.
+    function trySafeTransfer(address token, address to, uint256 amount)
+        internal
+        returns (bool success)
+    {
+        /// @solidity memory-safe-assembly
+        assembly {
+            mstore(0x14, to) // Store the `to` argument.
+            mstore(0x34, amount) // Store the `amount` argument.
+            mstore(0x00, 0xa9059cbb000000000000000000000000) // `transfer(address,uint256)`.
+            success := call(gas(), token, 0, 0x10, 0x44, 0x00, 0x20)
+            if xor(mload(0x00), success) {
+                success := lt(or(iszero(extcodesize(token)), returndatasize()), success)
             }
             mstore(0x34, 0) // Restore the part of the free memory pointer that was overwritten.
         }
