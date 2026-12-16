@@ -403,10 +403,7 @@ The output is encoded using 2 hexadecimal digits per byte.
 ### runeCount(string)
 
 ```solidity
-function runeCount(string memory s)
-    internal
-    pure
-    returns (uint256 result)
+function runeCount(string memory s) internal pure returns (uint256 result)
 ```
 
 Returns the number of UTF characters in the string.

@@ -176,9 +176,7 @@ The ETH transfer has failed.
 ### clone(address)
 
 ```solidity
-function clone(address implementation)
-    internal
-    returns (address instance)
+function clone(address implementation) internal returns (address instance)
 ```
 
 Deploys a clone of `implementation`.

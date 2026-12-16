@@ -505,10 +505,7 @@ Returns the `buffer` for function chaining.
 ### malloc(uint256)
 
 ```solidity
-function malloc(uint256 n)
-    internal
-    pure
-    returns (bytes32[] memory buffer)
+function malloc(uint256 n) internal pure returns (bytes32[] memory buffer)
 ```
 
 Returns `new bytes32[](n)`, without zeroing out the memory.
@@ -527,10 +524,7 @@ No-op if `buffer.length` is zero, or if new memory has been allocated after `buf
 ### eq(bytes32,bytes)
 
 ```solidity
-function eq(bytes32 a, bytes memory b)
-    internal
-    pure
-    returns (bool result)
+function eq(bytes32 a, bytes memory b) internal pure returns (bool result)
 ```
 
 Returns `a == abi.decode(b, (bytes32))`.
@@ -538,10 +532,7 @@ Returns `a == abi.decode(b, (bytes32))`.
 ### eq(bytes,bytes32)
 
 ```solidity
-function eq(bytes memory a, bytes32 b)
-    internal
-    pure
-    returns (bool result)
+function eq(bytes memory a, bytes32 b) internal pure returns (bool result)
 ```
 
 Returns `abi.decode(a, (bytes32)) == b`.

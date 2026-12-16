@@ -25,7 +25,8 @@ The initial length must be greater than zero and less than `2**32 - 1`.
 error InvalidNewLazyShufflerLength()
 ```
 
-The new length must not be less than the current length.
+The new length must not be less than the current length,   
+and must be less than `2**32 - 1`.
 
 ### LazyShufflerNotInitialized()
 
@@ -240,7 +241,9 @@ function grow(LazyShuffler storage $, uint256 n) internal
 ```
 
 Increases the length of `$`.   
-Reverts if `$` has not been initialized.
+Reverts if `$` has not been initialized.   
+Reverts if `n` is less than the current length, or if `n >= 2**32 - 1`.   
+Reverts if `n` crosses the entry width boundary at a length of 65535.
 
 ### restart(LazyShuffler)
 

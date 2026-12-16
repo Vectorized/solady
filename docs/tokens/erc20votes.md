@@ -218,7 +218,8 @@ function _getVotingUnits(address delegator)
 ```
 
 Returns the amount of voting units `delegator` has control over.   
-Override if you need a different formula.
+Note: Overriding this function may compromise the internal vote accounting.   
+`ERC20Votes` assumes tokens map to voting units 1:1 and this is not easy to change.
 
 ### _afterTokenTransfer(address,address,uint256)
 
@@ -239,7 +240,9 @@ function _transferVotingUnits(address from, address to, uint256 amount)
     virtual
 ```
 
-Used in `_afterTokenTransfer(address from, address to, uint256 amount)`.
+Used in `_afterTokenTransfer(address from, address to, uint256 amount)`.   
+Note: this moves the raw ERC20 `amount`, and on a mint or burn writes it to the total   
+supply checkpoint as well. See the NOTE on `_getVotingUnits`.
 
 ### _moveDelegateVotes(address,address,uint256)
 

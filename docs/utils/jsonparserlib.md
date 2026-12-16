@@ -99,10 +99,7 @@ A pointer to a parsed JSON node.
 ### parse(string)
 
 ```solidity
-function parse(string memory s)
-    internal
-    pure
-    returns (Item memory result)
+function parse(string memory s) internal pure returns (Item memory result)
 ```
 
 Parses the JSON string `s`, and returns the root.   
@@ -230,10 +227,7 @@ Returns the item's type.
 ### isUndefined(Item)
 
 ```solidity
-function isUndefined(Item memory item)
-    internal
-    pure
-    returns (bool result)
+function isUndefined(Item memory item) internal pure returns (bool result)
 ```
 
 /// Note: All types are mutually exclusive.   
@@ -304,10 +298,7 @@ If the item does not have a parent, the result's type will be undefined.
 ### parseUint(string)
 
 ```solidity
-function parseUint(string memory s)
-    internal
-    pure
-    returns (uint256 result)
+function parseUint(string memory s) internal pure returns (uint256 result)
 ```
 
 Parses an unsigned integer from a string (in decimal, i.e. base 10).   

@@ -16,6 +16,27 @@ To install with [**Hardhat**](https://github.com/nomiclabs/hardhat) or [**Truffl
 npm install solady
 ```
 
+## Global Structs
+
+If your contracts compile with Solidity 0.8.13 or later, you can import libraries from `src/utils/g/` instead. They attach their methods to their structs with `using ... for ... global`, so you don't need a `using` line in every contract.
+
+## AI Agents
+
+- [llms.txt](https://vectorized.github.io/solady/llms.txt): docs index, common traps, and which function to use.
+- [SKILL.md](https://vectorized.github.io/solady/skills/solady/SKILL.md): rules for coding agents.
+
+To install the Claude Code skill in a Foundry project:
+
+```sh
+mkdir -p .claude/skills && cp -r lib/solady/docs/skills/solady .claude/skills/
+```
+
+Or add this line to your `AGENTS.md` / `CLAUDE.md`:
+
+```md
+When using Solady, read lib/solady/docs/llms.txt before writing code.
+```
+
 ## Principles
 
 Formless precision.

@@ -386,9 +386,7 @@ Increments the value at transient `ptr` by 1.
 ### incCompat(TInt256)
 
 ```solidity
-function incCompat(TInt256 storage ptr)
-    internal
-    returns (int256 newValue)
+function incCompat(TInt256 storage ptr) internal returns (int256 newValue)
 ```
 
 Increments the value at transient `ptr` by 1.
@@ -424,9 +422,7 @@ Decrements the value at transient `ptr` by 1.
 ### decCompat(TInt256)
 
 ```solidity
-function decCompat(TInt256 storage ptr)
-    internal
-    returns (int256 newValue)
+function decCompat(TInt256 storage ptr) internal returns (int256 newValue)
 ```
 
 Decrements the value at transient `ptr` by 1.
@@ -688,10 +684,7 @@ Returns a pointer to a `bytes` in transient storage.
 ### length(TBytes)
 
 ```solidity
-function length(TBytes storage ptr)
-    internal
-    view
-    returns (uint256 result)
+function length(TBytes storage ptr) internal view returns (uint256 result)
 ```
 
 Returns the length of the bytes stored at transient `ptr`.
@@ -799,10 +792,7 @@ Returns a pointer to a stack in transient storage.
 ### length(TStack)
 
 ```solidity
-function length(TStack storage ptr)
-    internal
-    view
-    returns (uint256 result)
+function length(TStack storage ptr) internal view returns (uint256 result)
 ```
 
 Returns the number of elements in the stack.

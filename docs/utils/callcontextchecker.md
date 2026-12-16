@@ -27,11 +27,7 @@ or a 7702 call on an authority that points to a delegation.
 ### _onEIP7702Authority()
 
 ```solidity
-function _onEIP7702Authority()
-    internal
-    view
-    virtual
-    returns (bool result)
+function _onEIP7702Authority() internal view virtual returns (bool result)
 ```
 
 Returns whether the current call context is on a EIP7702 authority   

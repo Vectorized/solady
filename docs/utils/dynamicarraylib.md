@@ -21,7 +21,12 @@ struct DynamicArray {
 
 Type to represent a dynamic array in memory.   
 You can directly assign to `data`, and the `p` function will   
-take care of the memory allocation.
+take care of the memory allocation.   
+Note: The capacity is a prime-checksummed word before the array. If you assign   
+an array you did not allocate (e.g. from calldata), that word can   
+masquerade as a capacity, making `p` skip reallocation and write out of bounds.   
+Arrays brought in via `wrap` carry the same risk, as `wrap` assigns to `data` too.   
+If you are not assigning to `data` or using `wrap`, you don't have to worry about it.
 
 ## Constants
 
@@ -43,10 +48,7 @@ e.g. `array.set(0, 1).set(1, 2)`.
 ### malloc(uint256)
 
 ```solidity
-function malloc(uint256 n)
-    internal
-    pure
-    returns (uint256[] memory result)
+function malloc(uint256 n) internal pure returns (uint256[] memory result)
 ```
 
 Returns a uint256 array with `n` elements. The elements are not zeroized.
@@ -580,10 +582,7 @@ Shorthand for `p(p(), data)`.
 ### pop(DynamicArray)
 
 ```solidity
-function pop(DynamicArray memory a)
-    internal
-    pure
-    returns (uint256 result)
+function pop(DynamicArray memory a) internal pure returns (uint256 result)
 ```
 
 Removes and returns the last element of `a`.   

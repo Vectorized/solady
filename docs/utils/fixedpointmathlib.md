@@ -142,15 +142,12 @@ Equivalent to `(x * y) / WAD` rounded down.
 function sMulWad(int256 x, int256 y) internal pure returns (int256 z)
 ```
 
-Equivalent to `(x * y) / WAD` rounded down.
+Equivalent to `(x * y) / WAD` rounded towards zero.
 
 ### rawMulWad(uint256,uint256)
 
 ```solidity
-function rawMulWad(uint256 x, uint256 y)
-    internal
-    pure
-    returns (uint256 z)
+function rawMulWad(uint256 x, uint256 y) internal pure returns (uint256 z)
 ```
 
 Equivalent to `(x * y) / WAD` rounded down, but without overflow checks.
@@ -161,7 +158,7 @@ Equivalent to `(x * y) / WAD` rounded down, but without overflow checks.
 function rawSMulWad(int256 x, int256 y) internal pure returns (int256 z)
 ```
 
-Equivalent to `(x * y) / WAD` rounded down, but without overflow checks.
+Equivalent to `(x * y) / WAD` rounded towards zero, but without overflow checks.
 
 ### mulWadUp(uint256,uint256)
 
@@ -196,15 +193,12 @@ Equivalent to `(x * WAD) / y` rounded down.
 function sDivWad(int256 x, int256 y) internal pure returns (int256 z)
 ```
 
-Equivalent to `(x * WAD) / y` rounded down.
+Equivalent to `(x * WAD) / y` rounded towards zero.
 
 ### rawDivWad(uint256,uint256)
 
 ```solidity
-function rawDivWad(uint256 x, uint256 y)
-    internal
-    pure
-    returns (uint256 z)
+function rawDivWad(uint256 x, uint256 y) internal pure returns (uint256 z)
 ```
 
 Equivalent to `(x * WAD) / y` rounded down, but without overflow and divide by zero checks.
@@ -215,7 +209,7 @@ Equivalent to `(x * WAD) / y` rounded down, but without overflow and divide by z
 function rawSDivWad(int256 x, int256 y) internal pure returns (int256 z)
 ```
 
-Equivalent to `(x * WAD) / y` rounded down, but without overflow and divide by zero checks.
+Equivalent to `(x * WAD) / y` rounded towards zero, but without overflow and divide by zero checks.
 
 ### divWadUp(uint256,uint256)
 
@@ -269,7 +263,10 @@ Note: This function is an approximation. Monotonically increasing.
 ### lambertW0Wad(int256)
 
 ```solidity
-function lambertW0Wad(int256 x) internal pure returns (int256 w)
+function lambertW0Wad(int256 x)
+    internal
+    pure
+    returns (int256 w)
 ```
 
 Returns `W_0(x)`, denominated in `WAD`.   
@@ -759,7 +756,7 @@ function lerp(uint256 a, uint256 b, uint256 t, uint256 begin, uint256 end)
 Returns `a + (b - a) * (t - begin) / (end - begin)`,   
 with `t` clamped between `begin` and `end` (inclusive).   
 Agnostic to the order of (`a`, `b`) and (`end`, `begin`).   
-If `begins == end`, returns `t <= begin ? a : b`.
+If `begin == end`, returns `t <= begin ? a : b`.
 
 ### lerp(int256,int256,int256,int256,int256)
 
@@ -773,7 +770,7 @@ function lerp(int256 a, int256 b, int256 t, int256 begin, int256 end)
 Returns `a + (b - a) * (t - begin) / (end - begin)`.   
 with `t` clamped between `begin` and `end` (inclusive).   
 Agnostic to the order of (`a`, `b`) and (`end`, `begin`).   
-If `begins == end`, returns `t <= begin ? a : b`.
+If `begin == end`, returns `t <= begin ? a : b`.
 
 ### isEven(uint256)
 

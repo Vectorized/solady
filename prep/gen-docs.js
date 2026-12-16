@@ -10,12 +10,12 @@ const {
 const path = require('path');
 
 async function main() {
-  const pathSequencesToIgnore = ['g', 'ext', 'legacy'];
+  const pathSequencesToIgnore = ['g', 'ext', 'legacy', 'clz'];
 
   const cleanForRegex = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   
   const makeTagRegex = tag => new RegExp(
-    '(<!--\\s?' + cleanForRegex(tag) + ':start\\s?-->)([\s\S]*?)' + 
+    '(<!--\\s?' + cleanForRegex(tag) + ':start\\s?-->)([\\s\\S]*?)' + 
     '(<!--\\s?' + cleanForRegex(tag) + ':end\\s?-->)'
   );
 

@@ -239,10 +239,7 @@ Returns the canonical hash of `signature`.
 ### emptySignature()
 
 ```solidity
-function emptySignature()
-    internal
-    pure
-    returns (bytes calldata signature)
+function emptySignature() internal pure returns (bytes calldata signature)
 ```
 
 Returns an empty calldata bytes.

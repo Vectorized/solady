@@ -136,10 +136,7 @@ Returns number of days in given `month` of `year`.
 ### weekday(uint256)
 
 ```solidity
-function weekday(uint256 timestamp)
-    internal
-    pure
-    returns (uint256 result)
+function weekday(uint256 timestamp) internal pure returns (uint256 result)
 ```
 
 Returns the weekday from the unix timestamp.   

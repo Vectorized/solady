@@ -222,10 +222,7 @@ Note: Supports lengths of `s` up to 999999 bytes.
 ### emptySignature()
 
 ```solidity
-function emptySignature()
-    internal
-    pure
-    returns (bytes calldata signature)
+function emptySignature() internal pure returns (bytes calldata signature)
 ```
 
 Returns an empty calldata bytes.
