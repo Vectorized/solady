@@ -371,7 +371,8 @@ Reverts if `x * y` overflows, or `d` is zero.
 function invMod(uint256 a, uint256 n) internal pure returns (uint256 x)
 ```
 
-Returns `x`, the modular multiplicative inverse of `a`, such that `(a * x) % n == 1`.
+Returns `x`, the modular multiplicative inverse of `a`, such that `(a * x) % n == 1`.   
+Returns 0 if the inverse does not exist (i.e. `gcd(a, n) != 1`, or `n` is 0 or 1).
 
 ### divUp(uint256,uint256)
 

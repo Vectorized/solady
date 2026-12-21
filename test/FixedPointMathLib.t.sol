@@ -2318,6 +2318,11 @@ contract FixedPointMathLibTest is SoladyTest {
         uint256 x = 0x164a3ce484b95d23ce8552368f477627a85a1fce9882c3011eb38eda8bcc0dd2;
         assertEq(FixedPointMathLib.invMod(a, n), x);
         assertEq(FixedPointMathLib.invMod(a, 0), 0);
+        // No inverse: returns 0 instead of reverting.
+        assertEq(FixedPointMathLib.invMod(2, 4), 0);
+        assertEq(FixedPointMathLib.invMod(6, 9), 0);
+        assertEq(FixedPointMathLib.invMod(0, 5), 0);
+        assertEq(FixedPointMathLib.invMod(3, 1), 0);
     }
 
     function testSaturatingAdd(uint256 x, uint256 y) public view {
