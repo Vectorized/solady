@@ -624,22 +624,22 @@ library FixedPointMathLib {
     }
 
     /// @dev Returns `x`, the modular multiplicative inverse of `a`, such that `(a * x) % n == 1`.
+    /// Returns 0 if the inverse does not exist.
     function invMod(uint256 a, uint256 n) internal pure returns (uint256 x) {
         /// @solidity memory-safe-assembly
         assembly {
             let g := n
             let r := mod(a, n)
-            for { let y := 1 } 1 {} {
-                let q := div(g, r)
-                let t := g
-                g := r
-                r := sub(t, mul(r, q))
-                let u := x
-                x := y
-                y := sub(u, mul(y, q))
+            let y := 1
+            for {} 1 {} {
+                x := sub(x, mul(y, div(g, r)))
+                g := mod(g, r)
+                y := sub(y, mul(x, div(r, g)))
+                r := mod(r, g)
                 if iszero(r) { break }
             }
-            x := mul(eq(g, 1), add(x, mul(slt(x, 0), n)))
+            x := addmod(add(x, n), y, n)
+            x := mul(x, eq(mulmod(a, x, n), 1))
         }
     }
 
