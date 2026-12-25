@@ -2309,6 +2309,9 @@ contract FixedPointMathLibTest is SoladyTest {
         uint256 x = FixedPointMathLib.invMod(a, p);
         if (x != 0) {
             assertEq(mulmod(a, x, p), 1);
+            assertLt(x, p);
+        } else if (p > 1) {
+            assertTrue(FixedPointMathLib.gcd(a, p) != 1);
         }
     }
 
