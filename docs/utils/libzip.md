@@ -39,7 +39,8 @@ function flzDecompress(bytes memory data)
     returns (bytes memory result)
 ```
 
-Returns the decompressed `data`.
+Returns the decompressed `data`.   
+`data` is assumed to be the output of `flzCompress`, and is not validated.
 
 ## Calldata Operations
 
@@ -74,7 +75,8 @@ function cdDecompress(bytes memory data)
     returns (bytes memory result)
 ```
 
-Returns the decompressed `data`.
+Returns the decompressed `data`.   
+`data` is assumed to be the output of `cdCompress`, and is not validated.
 
 ### cdFallback()
 
@@ -89,4 +91,5 @@ receive() external payable {}
 Silence compiler warning to add a `receive` function.   
 ```   
 For efficiency, this function will directly return the results, terminating the context.   
-If called internally, it must be called at the end of the function.
+If called internally, it must be called at the end of the function.   
+The calldata is assumed to be the output of `cdCompress`, and is not validated.
