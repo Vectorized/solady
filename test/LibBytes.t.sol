@@ -43,6 +43,25 @@ contract LibBytesTest is SoladyTest {
         assertEq(a, sliced);
     }
 
+    function testReplaceZeroRightPadsResult() public {
+        bytes memory a = LibBytes.truncate("hello world, hello there", 11);
+        bytes memory replaced = LibBytes.replace(a, "hello", "goodbye");
+        _checkMemory(replaced);
+        assertEq(replaced, "goodbye world");
+    }
+
+    function testReplaceZeroRightPadsResult(bytes memory a, uint256 n, bytes memory replacement)
+        public
+    {
+        replacement = LibBytes.slice(replacement, 0, 100);
+        bytes memory sliced = LibBytes.slice(a, 0, n);
+        bytes memory needle = LibBytes.slice(a, 0, _random() % 5);
+        bytes memory expected = LibBytes.replace(sliced, needle, replacement);
+        bytes memory replaced = LibBytes.replace(LibBytes.truncate(a, n), needle, replacement);
+        _checkMemory(replaced);
+        assertEq(replaced, expected);
+    }
+
     function testTruncatedCalldata(bytes calldata a, uint256 n) public {
         bytes memory sliced = LibBytes.slice(a, 0, n);
         bytes memory truncated = LibBytes.truncatedCalldata(a, n);

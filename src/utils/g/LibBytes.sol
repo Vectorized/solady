@@ -210,7 +210,7 @@ library LibBytes {
             let n := add(sub(d, add(result, 0x20)), end)
             // Copy the rest of the bytes one word at a time.
             for {} lt(i, end) { i := add(i, 0x20) } { mstore(add(i, d), mload(i)) }
-            let o := add(i, d)
+            let o := add(end, d)
             mstore(o, 0) // Zeroize the slot after the bytes.
             mstore(0x40, add(o, 0x20)) // Allocate memory.
             mstore(result, n) // Store the length.
